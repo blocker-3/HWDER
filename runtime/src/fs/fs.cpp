@@ -117,12 +117,12 @@ HostPath save_dir(const SaveDataAttribute& a) {
         }
         snprintf(buf, sizeof(buf), "%016llX/%s", (unsigned long long)tid, who);
     }
-    return (active_save_root() / std::filesystem::u8path(buf)).make_preferred();
+    return active_save_path(std::filesystem::u8path(buf)).make_preferred();
 }
 
 ServicePtr open_save(const SaveDataAttribute& a, bool read_only, const char* how) {
     HostPath dir = save_dir(a);
-    std::string label = "save/" + path_utf8(dir.lexically_relative(active_save_root()));
+    std::string label = path_utf8(dir);
     hw_log("fs: %s type %u title %016llx user %016llx%016llx -> %s", how, a.type, (unsigned long long)a.program_id,
            (unsigned long long)a.user_id[1], (unsigned long long)a.user_id[0], label.c_str());
     // Save data always "exists": the directory is created on first open.

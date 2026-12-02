@@ -51,6 +51,14 @@ int main(int argc, char** argv) {
         require(hwfs::inspect_save_folder(flat).error, "unsupported flat folder refused");
         files(flat / title / user);
         require(hwfs::inspect_save_folder(flat).error, "ambiguous flat and nested saves refused");
+        const auto eden = base / "Other computers" / "user" / "9E7BD5ACA0DDD4524D06A5E601A74547" / title;
+        files(eden);
+        auto picked = hwfs::inspect_save_file(eden / "zmha.bin");
+        require(!picked.error && picked.import_from == eden, "Eden file pair offered for direct use or import");
+        require(hwfs::route_save(root, eden, title / user) == eden, "direct mode reaches the Eden originals");
+        require(hwfs::route_save(root, {}, title / user) == leaf, "standard layout after clearing direct mode");
+        for (auto relative : {title / "device", title / "cache_0", title / "another-user", fs::path("system/1234")})
+            require(hwfs::route_save(root, eden, relative) == root / relative, "other save data stays under root");
         const auto empty = base / "new-root";
         require(!hwfs::inspect_save_folder(empty).error && !fs::exists(empty), "new root accepted without writes");
         const auto other = base / "other-save-types";

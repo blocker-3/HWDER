@@ -3,6 +3,7 @@
 
 #include "fs/mods.h"
 #include "fs/save_dir.h"
+#include "fs/save_folder_selection.h"
 #include "gpu/settings.h"
 #include "hid/host_input.h"
 #include "hwder/runtime.h"
@@ -402,17 +403,25 @@ static void post_window_change() { display::apply_window_settings(); }
 static std::string save_path() {
     namespace fs = std::filesystem;
     std::error_code ec;
-    for (auto& t : fs::directory_iterator(fs::path(hwfs::active_save_root()), ec))
-        for (auto& u : fs::directory_iterator(t.path(), ec)) {
-            fs::path p = u.path() / "zmha.bin";
-            if (fs::exists(p, ec)) return p.string();
-        }
+    const auto file = hwfs::active_save_path(hwfs::account_suffix) / "zmha.bin";
+    if (fs::is_regular_file(file, ec)) {
+        const auto utf8 = file.u8string();
+        return std::string(utf8.begin(), utf8.end());
+    }
     return "";
+}
+
+static FILE* open_save_file(const std::string& path, bool write) {
+#ifdef _WIN32
+    return _wfopen(std::filesystem::u8path(path).c_str(), write ? L"wb" : L"rb");
+#else
+    return fopen(path.c_str(), write ? "wb" : "rb");
+#endif
 }
 
 static std::vector<unsigned char> read_all(const std::string& p) {
     std::vector<unsigned char> d;
-    if (FILE* f = fopen(p.c_str(), "rb")) {
+    if (FILE* f = open_save_file(p, false)) {
         fseek(f, 0, SEEK_END);
         long n = ftell(f);
         fseek(f, 0, SEEK_SET);
@@ -876,8 +885,8 @@ static void tab_gameplay(bool& changed) {
         for (size_t i = 0x40; i < n; i++)
             if (cur[i] == 0 && ref[i] == 1) { cur[i] = 1; changed++; }
         if (!ref.empty() && !cur.empty()) {
-            if (FILE* f = fopen((sp + ".bak").c_str(), "wb")) { auto o = read_all(sp); fwrite(o.data(), 1, o.size(), f); fclose(f); }
-            if (FILE* f = fopen(sp.c_str(), "wb")) { fwrite(cur.data(), 1, cur.size(), f); fclose(f); }
+            if (FILE* f = open_save_file(sp + ".bak", true)) { auto o = read_all(sp); fwrite(o.data(), 1, o.size(), f); fclose(f); }
+            if (FILE* f = open_save_file(sp, true)) { fwrite(cur.data(), 1, cur.size(), f); fclose(f); }
             status = std::to_string(changed) + " flags set - restart the game (backup: zmha.bin.bak)";
         } else {
             status = ref.empty() ? "no reference save at save_reference/zmha.bin" : "could not read the save";

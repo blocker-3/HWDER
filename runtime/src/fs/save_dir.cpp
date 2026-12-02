@@ -1,4 +1,4 @@
-// Save folder location and the copy offered when it changes (save_dir.h).
+﻿// Save folder location and the copy offered when it changes (save_dir.h).
 #ifdef _WIN32
 #include <windows.h>
 #endif
@@ -77,6 +77,7 @@ std::string display_path(const HostPath& path) {
 }
 
 std::mutex g_m;
+HostPath g_direct;
 HostPath g_active;  // set when the game first opens a save
 
 }  // namespace
@@ -125,18 +126,25 @@ bool is_save_file_folder(const std::string& dir) {
     return fsys::is_regular_file(fsys::path(long_path(dir)) / "zmha.bin", ec);
 }
 
-HostPath active_save_root() {
+HostPath active_save_path(const HostPath& relative) {
     std::lock_guard<std::mutex> l(g_m);
     if (g_active.empty()) {
         g_active = long_path(chosen_save_dir());
+        const auto& direct = settings::launch().direct_save_dir;
+        if (!direct.empty()) g_direct = long_path(direct);
         hw_log("fs: save folder %s", display_path(g_active).c_str());
     }
-    return g_active;
+    return route_save(g_active, g_direct, relative);
+}
+
+std::string selected_save_location() {
+    const auto& direct = settings::launch().direct_save_dir;
+    return direct.empty() ? chosen_save_dir() : direct;
 }
 
 std::string active_save_dir() {
     std::lock_guard<std::mutex> l(g_m);
-    return g_active.empty() ? chosen_save_dir() : display_path(g_active);
+    return g_active.empty() ? selected_save_location() : display_path(g_direct.empty() ? g_active : g_direct);
 }
 
 bool same_dir(const std::string& a, const std::string& b) {
@@ -254,7 +262,13 @@ bool copy_saves(const std::string& from, const std::string& to, std::string& rep
 }
 
 bool import_save(const std::string& from, const std::string& root, std::string& report) {
-    const fsys::path sub = fsys::path("0100AE00096EA000") / "48574445525F55530000000000000001";
+    const HostPath source = long_path(from);
+    std::error_code ec;
+    if (!fsys::is_regular_file(source / "zmha.bin", ec) || !fsys::is_regular_file(source / "zmhasd.bin", ec)) {
+        report = "The save in " + from + " is unavailable or incomplete.";
+        return false;
+    }
+    const auto& sub = account_suffix;
     const std::string leaf = display_path(HostPath(normalize(root)) / sub);
     if (inside(leaf, from) || inside(from, leaf) || same_dir(from, leaf)) {
         report = "That save is already in the save folder.";
@@ -265,6 +279,22 @@ bool import_save(const std::string& from, const std::string& root, std::string& 
 
 void run_pending_save_copy() {
     settings::Launch& l = settings::launch();
+    if (!l.save_import_from.empty()) {
+        std::string report;
+        if (import_save(l.save_import_from, chosen_save_dir(), report))
+            l.direct_save_dir.clear();
+        else if (!debug::flag(debug::Mute)) {
+#ifdef _WIN32
+            MessageBoxW(nullptr, utf8_to_wide(report).c_str(), L"HWDER", MB_ICONWARNING | MB_OK);
+#else
+            display::show_message(report, true);
+#endif
+        }
+        hw_log("fs: pending import: %s", report.c_str());
+        l.save_import_from.clear();
+        settings::save();
+        return;
+    }
     if (l.save_copy_from.empty()) return;
     const std::string from = l.save_copy_from, to = chosen_save_dir();
     std::string report;
