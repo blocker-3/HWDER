@@ -1,11 +1,8 @@
-// The save option, shared by the startup screen and the in-game menu (overlay_ui.h). The picker asks for the save
-// file itself (zmha.bin; hwfs::inspect_save_file): a save in the console layout is used where it is (the save folder
-// switches to its root), any other is imported into the current save folder. Nothing is moved or deleted, and
-// whatever an import would overwrite is backed up first (hwfs::import_save). On the startup screen an import runs at
-// once; in the game it runs at the next launch, so the running game cannot save over it.
+// Shared startup and in-game save picker. Direct use and imports chosen in game take effect at restart.
 #include "gpu/overlay_ui.h"
 
 #include "fs/save_dir.h"
+#include "fs/save_folder_selection.h"
 #include "gpu/display.h"
 #include "gpu/settings.h"
 #include "hwder/runtime.h"
@@ -32,7 +29,7 @@ namespace {
 const ImVec4 kOk(0.47f, 0.80f, 0.47f, 1.0f);
 const ImVec4 kPending(1.0f, 0.7f, 0.25f, 1.0f);
 const ImVec4 kError(0.95f, 0.42f, 0.36f, 1.0f);
-const char* kPopup = "Import this save?";
+const char* kPopup = "Use this save";
 
 std::mutex g_m;
 bool g_picking = false;  // the file dialog is open (on its own thread, so the frame keeps drawing)
@@ -111,13 +108,13 @@ void pick_thread(std::string start) {
         bool complete = false;
     } request;
     display::on_main_thread([&] {
-        SDL_ShowOpenFolderDialog([](void* opaque, const char* const* files, int) {
+        SDL_ShowOpenFileDialog([](void* opaque, const char* const* files, int) {
             auto& result = *static_cast<Request*>(opaque);
             { std::lock_guard lock(result.mutex);
               if (files && files[0]) result.result = files[0];
               result.complete = true;
               result.wake.notify_one(); }
-        }, &request, display::window(), start.c_str(), false);
+        }, &request, display::window(), nullptr, 0, start.c_str(), false);
     });
     std::unique_lock lock(request.mutex);
     request.wake.wait(lock, [&] { return request.complete; });
@@ -153,18 +150,21 @@ void set_status(const ImVec4& color, const std::string& text) {
 }
 
 // Switching to a save root asks nothing: the picked save is the one to play.
-void switch_to(const std::string& dir, bool in_game, bool& changed) {
+void switch_to(const std::string& dir, bool in_game, bool& changed, bool direct = false) {
     if (!writable(dir)) {
         set_status(kError, "Can't write to " + dir + ". Copy the save somewhere you can write to and choose it there.");
         return;
     }
-    if (hwfs::same_dir(dir, hwfs::chosen_save_dir())) {
+    auto& l = settings::launch();
+    if (l.save_import_from.empty() && l.save_copy_from.empty() && direct == !l.direct_save_dir.empty() &&
+        hwfs::same_dir(dir, hwfs::selected_save_location())) {
         set_status(kOk, "That save is already the one in use.");
         return;
     }
-    settings::Launch& l = settings::launch();
     const std::string from = hwfs::active_save_dir();
-    l.save_dir = hwfs::same_dir(dir, hwfs::default_save_dir()) ? "" : dir;
+    l.direct_save_dir = direct ? dir : "";
+    l.save_import_from.clear();
+    if (!direct) l.save_dir = hwfs::same_dir(dir, hwfs::default_save_dir()) ? "" : dir;
     l.save_copy_from.clear();
     changed = true;
     set_status(kOk, "Save folder set to " + dir + "." + (in_game && !hwfs::same_dir(dir, from) ? " Restart the game to use it." : ""));
@@ -177,14 +177,20 @@ void import_from(const std::string& from, bool in_game, bool& changed) {
         return;
     }
     if (in_game) {
-        settings::launch().save_copy_from = from;
+        settings::launch().save_import_from = from;
+        settings::launch().save_copy_from.clear();
         changed = true;
         set_status(kOk, "The save in " + from + " will be imported into " + to +
                             " when you next start the game. Anything it replaces is backed up first.");
         return;
     }
     std::string report;
-    set_status(hwfs::import_save(from, to, report) ? kOk : kError, report);
+    const bool ok = hwfs::import_save(from, to, report);
+    if (ok) {
+        settings::launch().direct_save_dir.clear();
+        changed = true;
+    }
+    set_status(ok ? kOk : kError, report);
 }
 
 void on_pick(const std::string& file, bool in_game, bool& changed) {
@@ -198,7 +204,7 @@ void on_pick(const std::string& file, bool in_game, bool& changed) {
         return;
     }
     g_ask = from;  // the import question opens this frame
-    g_ask_there = hwfs::is_save_file_folder(hwfs::chosen_save_dir() + "\\0100AE00096EA000\\48574445525F55530000000000000001");
+    g_ask_there = hwfs::is_save_file_folder(hwfs::chosen_save_dir() + "/" + hwfs::account_suffix.generic_string());
 }
 
 }  // namespace
@@ -214,10 +220,12 @@ void opt_save_folder(bool in_game, bool& changed) {
         }
     }
     const settings::Launch& ls = settings::launch();
-    const std::string chosen = hwfs::chosen_save_dir(), active = hwfs::active_save_dir();
-    ImGui::TextWrapped("%s%s", chosen.c_str(), ls.save_dir.empty() ? "  (default)" : "");
+    const std::string chosen = hwfs::selected_save_location(), active = hwfs::active_save_dir();
+    ImGui::TextWrapped("%s%s", chosen.c_str(), !ls.direct_save_dir.empty() ? "  (direct)" : ls.save_dir.empty() ? "  (default)" : "");
     if (in_game && !hwfs::same_dir(chosen, active))
         ImGui::TextColored(kPending, "Restart the game to use it. Until then it keeps saving to %s.", active.c_str());
+    if (!ls.save_import_from.empty())
+        ImGui::TextColored(kPending, "Will import %s on restart.", ls.save_import_from.c_str());
     if (!ls.save_copy_from.empty())
         ImGui::TextColored(kPending, "Your save will be %s from %s at the next start.",
                            hwfs::is_save_file_folder(ls.save_copy_from) ? "imported" : "copied", ls.save_copy_from.c_str());
@@ -240,16 +248,16 @@ void opt_save_folder(bool in_game, bool& changed) {
     help("Where your saves are kept. The default is ~/.local/share/HWDER/save.\n"
 #endif
          "Choose your save file, zmha.bin (zmhasd.bin must be next to it). A save kept by HWDER, or copied from a\n"
-         "console in the same layout, is used where it is; any other (an emulator export, a backup) is imported\n"
+         "console in the same layout, is used where it is. For other layouts, use the folder directly or import\n"
          "into the current save folder. Nothing is moved or deleted, and a save an import replaces is backed up first.");
     ImGui::SameLine();
-    ImGui::BeginDisabled(ls.save_dir.empty());
+    ImGui::BeginDisabled(ls.save_dir.empty() && ls.direct_save_dir.empty() && ls.save_import_from.empty());
     if (ImGui::Button("Use default")) switch_to(hwfs::default_save_dir(), in_game, changed);
     ImGui::EndDisabled();
     ImGui::SameLine();
     if (ImGui::Button("Open save folder")) {
         std::error_code ec;
-        std::filesystem::create_directories(std::filesystem::u8path(chosen), ec);
+        if (ls.direct_save_dir.empty()) std::filesystem::create_directories(std::filesystem::u8path(chosen), ec);
         display::open_path(chosen);
     }
     if (!g_status.empty()) ImGui::TextColored(g_status_color, "%s", g_status.c_str());
@@ -261,14 +269,18 @@ void opt_save_folder(bool in_game, bool& changed) {
     ImGui::SetNextWindowSize(ImVec2(std::min(view.x * 0.9f, 640.0f * s), 0));
     if (ImGui::BeginPopupModal(kPopup, nullptr, ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings)) {
         const bool there = g_ask_there;
-        ImGui::TextWrapped("Import the save in %s into %s?", g_ask.c_str(), hwfs::chosen_save_dir().c_str());
+        ImGui::TextWrapped("Use %s directly to share progress with your emulator, or import a copy into %s.", g_ask.c_str(), hwfs::chosen_save_dir().c_str());
         if (there)
             ImGui::TextColored(kPending, "The save folder already has a save. Importing replaces it, after backing it up beside it.");
         ImGui::TextDisabled("Only zmha.bin and zmhasd.bin are copied. Nothing in %s is moved or deleted.", g_ask.c_str());
-        if (in_game) ImGui::TextDisabled("The import happens when you next start the game.");
+        if (in_game) ImGui::TextDisabled("Your choice takes effect when you next start the game.");
         ImGui::Spacing();
         const float bw = 220.0f * s;
         bool close = false;
+        if (ImGui::Button("Use folder directly", ImVec2(bw, 0))) {
+            switch_to(g_ask, in_game, changed, true);
+            close = true;
+        }
         if (ImGui::Button("Import", ImVec2(bw, 0))) {
             import_from(g_ask, in_game, changed);
             close = true;

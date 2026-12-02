@@ -5,6 +5,14 @@
 
 namespace hwfs {
 
+inline const std::filesystem::path account_suffix =
+    std::filesystem::path("0100AE00096EA000") / "48574445525F55530000000000000001";
+
+inline std::filesystem::path route_save(const std::filesystem::path& root, const std::filesystem::path& direct,
+                                        const std::filesystem::path& relative) {
+    return !direct.empty() && relative == account_suffix ? direct : root / relative;
+}
+
 struct SaveFolderSelection {
     std::filesystem::path root;
     const char* error = nullptr;
@@ -49,11 +57,10 @@ inline SaveFolderSelection inspect_save_folder(std::filesystem::path selected) {
 
 // The save picker asks for the save file itself (zmha.bin), so there is no folder level to get wrong.
 // In an HWDER/console layout (<root>/0100AE00096EA000/<user>/zmha.bin + zmhasd.bin) the game switches to that
-// root and uses the save where it is. Anywhere else (a save exported from an emulator or a backup) the pair
-// is imported: copied into the current save folder, which keeps its layout and gets no new folders.
+// root and uses the save where it is. Other layouts offer direct use of the folder or import into HWDER.
 struct SaveFileSelection {
     std::filesystem::path root;         // use this save root (console layout)
-    std::filesystem::path import_from;  // or import zmha.bin + zmhasd.bin from this folder
+    std::filesystem::path import_from;  // folder offered for direct use or import
     const char* error = nullptr;
 };
 

@@ -133,11 +133,13 @@ void load() {
                 i = j + 1;
             }
         }
-        else if (k == "nsp_path" || k == "keys_path" || k == "save_dir" || k == "save_copy_from" || k == "update_path") {
+        else if (k == "nsp_path" || k == "keys_path" || k == "direct_save_dir" || k == "save_import_from" || k == "save_dir" || k == "save_copy_from" || k == "update_path") {
             std::string path = v;  // UTF-8, as written by save()
             while (!path.empty() && (path.back() == '\n' || path.back() == '\r')) path.pop_back();
             (k == "nsp_path"    ? g_launch.nsp_path
              : k == "keys_path" ? g_launch.keys_path
+             : k == "direct_save_dir" ? g_launch.direct_save_dir
+             : k == "save_import_from" ? g_launch.save_import_from
              : k == "save_dir"  ? g_launch.save_dir
              : k == "update_path" ? g_launch.update_path
                                 : g_launch.save_copy_from) = path;
@@ -198,6 +200,8 @@ void save() {
     fprintf(f, "debug_env=%s\n", env.c_str());
     fprintf(f, "nsp_path=%s\nkeys_path=%s\nskip_prelaunch=%d\n", g_launch.nsp_path.c_str(), g_launch.keys_path.c_str(),
             (int)g_launch.skip_prelaunch);
+    if (!g_launch.direct_save_dir.empty()) fprintf(f, "direct_save_dir=%s\n", g_launch.direct_save_dir.c_str());
+    if (!g_launch.save_import_from.empty()) fprintf(f, "save_import_from=%s\n", g_launch.save_import_from.c_str());
     fprintf(f, "save_dir=%s\n", g_launch.save_dir.c_str());
     fprintf(f, "game_memory_mb=%d\n", g_launch.game_memory_mb);
     if (!g_launch.update_path.empty()) fprintf(f, "update_path=%s\n", g_launch.update_path.c_str());

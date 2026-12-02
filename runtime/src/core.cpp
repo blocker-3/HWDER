@@ -851,6 +851,23 @@ static int runtime_main(int argc, char** argv) {
         }
         hw_log("boot: game data from %s", hwfs::nsp::path().c_str());
     }
+    const auto& direct = settings::launch().direct_save_dir;
+    if (!direct.empty()) {
+        std::string root, folder, report;
+        if (!hwfs::resolve_save_file(direct + "/zmha.bin", root, folder, report)) {
+            const std::string msg = "Cannot open the selected save in " + direct + ". " + report +
+                " Reconnect the drive and restart, or choose another save on the startup screen.";
+            hw_log("boot: %s", msg.c_str());
+#ifdef _WIN32
+            if (!debug::flag(debug::Mute)) MessageBoxW(nullptr, to_w(msg).c_str(), L"HWDER", MB_ICONERROR | MB_OK);
+#else
+            if (!debug::flag(debug::Mute)) display::show_message(msg);
+#endif
+            hw_exit_process(2);
+        }
+    }
+    // Freeze both save locations before the in-game settings can change.
+    hwfs::active_save_path({});
     gpu::prepare_pipeline_catalog();
     display::start();
     ipc::register_all_services();
