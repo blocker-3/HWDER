@@ -24,6 +24,8 @@ class Recovery(unittest.TestCase):
             "match a tested version. No code generated": ("Try anyway", "inputs"),
             "Unsupported game version: ExeFS SHA-256 does not match the tested base game (main build ID 00, "
             "SHA-256 00). No code generated": ("Try anyway", "inputs"),
+            "Not the game's update: no ticket for title 0100AE00096EA800 or 01002AB007FD2800 (tickets found: none)":
+                ("region", "inputs"),
             "Unsupported ExeFS module set": ("supported game version", "inputs"),
             "Cannot decrypt NCA header; check your own dump and keys": ("prod.keys", "inputs"),
             "Required decryption key is missing; supply a complete own prod.keys and ticket": ("prod.keys", "inputs"),

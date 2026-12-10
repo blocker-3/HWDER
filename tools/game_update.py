@@ -1,4 +1,5 @@
-"""Unpack the game's update (1.0.1, title 0100AE00096EA800) from the user's own .nsp or .nsz into a private folder.
+"""Unpack the game's update (1.0.1, title 0100AE00096EA800, or 01002AB007FD2800 for the Japanese release) from the
+user's own .nsp or .nsz into a private folder.
 
     python tools/game_update.py <update.nsp|.nsz> <prod.keys> <out dir>
 
@@ -22,8 +23,22 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import nx_extract as nx
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
-UPDATE_ID = 0x0100AE00096EA800
-PROGRAM_ID = 0x0100AE00096EA000
+PROGRAM_IDS = (0x0100AE00096EA000, 0x01002AB007FD2000)
+UPDATE_IDS = tuple(base | 0x800 for base in PROGRAM_IDS)
+
+
+def update_title(tickets):
+    """The update title among the tickets' rights IDs: exactly one of UPDATE_IDS, else ValueError."""
+    found = sorted({int.from_bytes(rights[:8], "big") for rights in tickets})
+    matches = [t for t in found if t in UPDATE_IDS]
+    if len(matches) == 1:
+        return matches[0]
+    if matches:
+        raise ValueError("Not the game's update: tickets for more than one region's update ("
+                         + ", ".join(f"{t:016X}" for t in matches) + ")")
+    wanted = " or ".join(f"{t:016X}" for t in UPDATE_IDS)
+    seen = ", ".join(f"{t:016X}" for t in found) or "none"
+    raise ValueError(f"Not the game's update: no ticket for title {wanted} (tickets found: {seen})")
 
 
 def _tickets(files, read):
@@ -75,14 +90,14 @@ def unpack(path, keys_path, out_dir):
     read = lambda o, s: (f.seek(o), f.read(s))[1]
     files = nx.parse_pfs0(read, 0)
     tk = _tickets(files, read)
-    if not any(r[:8] == UPDATE_ID.to_bytes(8, "big") for r in tk):
-        raise ValueError("Not the game's update: no ticket for title 0100AE00096EA800")
+    update_id = update_title(tk)
+    program_id = update_id & ~0x800
     program = None
     for name, off, size in files:
         if name.endswith(".cnmt.nca") or not (name.endswith(".nca") or name.endswith(".ncz")):
             continue
         hdr = nx.xts_dec_sectors(keys["header_key"], read(off, 0xC00), 0)
-        if hdr[0x205] == 0 and struct.unpack_from("<Q", hdr, 0x210)[0] == PROGRAM_ID:
+        if hdr[0x205] == 0 and struct.unpack_from("<Q", hdr, 0x210)[0] == program_id:
             program = (name, off, size, hdr)
     if not program:
         raise ValueError("The update has no program content")
@@ -129,7 +144,7 @@ def unpack(path, keys_path, out_dir):
     for n, data in exefs.items():
         (out_dir / "exefs" / n).write_bytes(data)
     (out_dir / "romfs.patch").write_bytes(patch)
-    meta = {"schema": 1, "title_id": f"{UPDATE_ID:016x}", "version": _version(f, files, keys, tk),
+    meta = {"schema": 1, "title_id": f"{update_id:016x}", "version": _version(f, files, keys, tk, update_id),
             "indirect_offset": ind_off, "indirect_size": ind_size, "indirect_count": ind_count,
             "romfs_offset": lvl_off, "romfs_size": lvl_size, "patch_size": len(patch)}
     (out_dir / "update.json").write_text(json.dumps(meta, indent=1))
@@ -162,7 +177,7 @@ def _decrypt_section(read, nca_off, start, end, fsh, ctr_key):
     return bytes(out)
 
 
-def _version(f, files, keys, tk):
+def _version(f, files, keys, tk, update_id):
     """Title version from the update's content meta (PackagedContentMeta: title id at 0, version at 8)."""
     for name, off, size in files:
         if name.endswith(".cnmt.nca"):
@@ -172,7 +187,7 @@ def _version(f, files, keys, tk):
             for fn, foff, fsz in nx.parse_pfs0(lambda o, s: sec.read(doff + o, s), 0):
                 if fn.endswith(".cnmt"):
                     tid, version = struct.unpack_from("<QI", sec.read(doff + foff, 12), 0)
-                    if tid == UPDATE_ID:
+                    if tid == update_id:
                         return version
     raise ValueError("The update's content meta is missing")
 

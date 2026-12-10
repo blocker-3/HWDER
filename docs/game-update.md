@@ -1,6 +1,6 @@
 # Game update 1.0.1
 
-HWDER plays the base game (1.0.0) or the base game plus update 1.0.1 (title 0100AE00096EA800, v65536). The
+HWDER plays the base game (1.0.0) or the base game plus update 1.0.1 (title 0100AE00096EA800, v65536; the Japanese release's update is 01002AB007FD2800). The
 update is optional: Setup's **Game update** field takes it as `.nsp` or `.nsz`, next to the base game `.nsp`.
 
 ## What the update changes
