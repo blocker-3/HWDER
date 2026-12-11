@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.3.7-rc2 (2026-12-11, pre-release)
+
+- **The Japanese update was still refused, and Try anyway still stopped** (reported in #3). An update file without a ticket was refused with "no ticket for title ... (tickets found: none)". It is now recognized by the title ID in its content. If its content still needs the ticket, Setup asks for a dump that includes it. With Try anyway, the Japanese base game stopped because MainThread_FrameLoop and one starting point of the code differ from the international release. Neither is code HWDER changes: one only names log lines, the other is a place the build starts from. Such code is now found by its first instructions, or left out with a warning. Code HWDER changes must still match exactly. The Japanese release is still untested.
+
 ## v0.3.7-rc1 (2026-12-11, pre-release)
 
 - **The Japanese release could not be prepared** (reported in #3). Its update (01002AB007FD2800) was refused with "no ticket for title 0100AE00096EA800", and with Try anyway the base game stopped at "Camera_Update ... is not a recompiled function start". The Japanese game has the same code at other addresses. The update is now accepted, and with Try anyway the addresses are looked up in the game itself. A version in which any of the code HWDER changes is different now stops before building, with a list of what differs. The Japanese release is still untested.
