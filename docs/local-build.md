@@ -39,7 +39,9 @@ The Japanese release (title `01002AB007FD2000`, GitHub issue #3) is read too, bu
 yet: unless its modules match a profile, Setup stops with "Japanese version ... is not supported yet" and
 the build ID and SHA-256 of its `main`. Try anyway builds it (below); the game then asks for Japanese text
 (`GetDesiredLanguage` returns `ja`) and keeps saves in the `0100AE00096EA000` folder. Its update
-(`01002AB007FD2800`) is read like 1.0.1 (docs/game-update.md).
+(`01002AB007FD2800`) is read like 1.0.1 (docs/game-update.md). An update dump without a ticket (standard
+crypto, as the Japanese one reported in issue #3) is recognized by its content meta's title ID; if its
+program content still needs a title key, Setup asks for a dump with its ticket.
 
 **Try anyway (may crash)** (Windows Setup: Advanced; Linux Setup: next to Prepare; `first_run.py` and
 `linux_setup.py prepare`: `--try-unsupported`; all set `HWDER_TRY_UNSUPPORTED=1`) builds a version no
@@ -49,7 +51,12 @@ Setup looks for every named function, hook and data symbol in the user's `main` 
 (`tools/recomp/symbol_signatures.py`): `tools/recomp/signatures.json`, made once from the tested base,
 holds for each one only its function's length and hashes of its body with PC-relative fields and
 ADRP-relative offsets masked (no game bytes), and for data the ADRP reference of a function that occurs
-once. Each must be found exactly once with an unchanged body; the result is cached under
+once. Each hook, and each function or data the runtime sources use (`f_<Name>`, `HW_ADDR_<Name>`), must be
+found exactly once with an unchanged body. A function named only for logs, or a tracked entry point, whose
+body changed is placed by its first eight words within 0x1000 bytes of where the nearest found function
+moved, or else left out with a warning (the Japanese `main` changes `MainThread_FrameLoop` and the entry
+point `0x100039d1ec`); a left-out entry point the game reaches stops it with "unrecompiled target". The
+result is cached under
 `<cache>/symbols/` and passed to the generator like a profile's own files. On the tested base and on 1.0.1
 it gives exactly `symbols.txt` and `v1.0.1/symbols.txt`. If anything differs, Setup stops before generating
 code and names what differs. A different module set is still refused. After changing `symbols.txt` or

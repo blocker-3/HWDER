@@ -288,7 +288,9 @@ def unpack_update(cache, update, keys):
 def find_symbols(cache, root, modules, unsupported):
     """Try anyway with a version no profile lists (the Japanese release, GitHub issue #3): the functions and data
     the runtime names are looked up in this main by their masked bodies (tools/recomp/symbol_signatures.py).
-    Refused, naming what differs, when any of them changed: building with another version's addresses fails."""
+    Refused, naming what differs, when a hooked function or one the runtime uses changed: building with another
+    version's addresses fails. A changed function named only for logs, or a changed entry point, is placed by its
+    first words or left out, with a warning."""
     from recomp import symbol_signatures
     main_sha = hashlib.sha256(modules["main"]).hexdigest()
     recomp_dir = root / "tools" / "recomp"
@@ -298,7 +300,8 @@ def find_symbols(cache, root, modules, unsupported):
     def produce(out):
         try:
             symbols, extra = symbol_signatures.find(modules["main"], recomp_dir / "signatures.json",
-                                                    recomp_dir / "symbols.txt")
+                                                    recomp_dir / "symbols.txt", root / "runtime",
+                                                    lambda line: log(f"warning: {line}"))
         except symbol_signatures.NotFound as e:
             raise ValueError(f"{unsupported}. Setup looked for the game code it changes in this version and cannot "
                              f"build it: {e}") from None

@@ -111,6 +111,8 @@ RECOVERY = (
     (("Japanese version",),
      "The Japanese version is untested. Tick Advanced, Try anyway (may crash) and Prepare, or send its build ID.",
      "inputs"),
+    (("needs a ticket the file does not have",),
+     "The update file lacks its ticket. Dump the update again with its ticket, or leave it empty.", "inputs"),
     (("Not the game's update",),
      "The update file is not the game's 1.0.1 update. Pick the update for your game's region, or leave it empty.",
      "inputs"),

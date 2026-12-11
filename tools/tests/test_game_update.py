@@ -34,6 +34,18 @@ class UpdateTitle(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, r"tickets found: none"):
             g.update_title({})
 
+    def test_update_without_tickets_is_known_by_its_content_meta(self):
+        """A standard-crypto dump of the Japanese update has no ticket (GitHub issue #3)."""
+        self.assertEqual(g.update_title({}, [0x01002AB007FD2800]), 0x01002AB007FD2800)
+
+    def test_base_game_without_tickets_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "Not the game's update: .*content meta titles: 01002AB007FD2000"):
+            g.update_title({}, [0x01002AB007FD2000])
+
+    def test_tickets_win_over_content_meta(self):
+        with self.assertRaisesRegex(ValueError, "tickets found: 0100AE00096EA000"):
+            g.update_title(ticket(0x0100AE00096EA000), [0x01002AB007FD2800])
+
     def test_both_regions_at_once_are_refused(self):
         tickets = {**ticket(0x0100AE00096EA800), **ticket(0x01002AB007FD2800)}
         with self.assertRaisesRegex(ValueError, "more than one region"):

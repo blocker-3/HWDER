@@ -26,6 +26,8 @@ class Recovery(unittest.TestCase):
             "SHA-256 00). No code generated": ("Try anyway", "inputs"),
             "Not the game's update: no ticket for title 0100AE00096EA800 or 01002AB007FD2800 (tickets found: none)":
                 ("region", "inputs"),
+            "Not the game's update: its program content needs a ticket the file does not have (rights ID 00); "
+            "dump the update again with its ticket": ("lacks its ticket", "inputs"),
             "Unsupported ExeFS module set": ("supported game version", "inputs"),
             "Cannot decrypt NCA header; check your own dump and keys": ("prod.keys", "inputs"),
             "Required decryption key is missing; supply a complete own prod.keys and ticket": ("prod.keys", "inputs"),

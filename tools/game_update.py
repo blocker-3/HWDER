@@ -27,10 +27,14 @@ PROGRAM_IDS = (0x0100AE00096EA000, 0x01002AB007FD2000)
 UPDATE_IDS = tuple(base | 0x800 for base in PROGRAM_IDS)
 
 
-def update_title(tickets):
-    """The update title among the tickets' rights IDs: exactly one of UPDATE_IDS, else ValueError."""
+def update_title(tickets, metas=()):
+    """The update title: exactly one of UPDATE_IDS among the tickets' rights IDs, else ValueError. A dump without
+    tickets (standard crypto, its title keys already in the content headers: the Japanese update of GitHub issue #3)
+    is known by the title IDs of its content meta instead (an update's is the update title)."""
     found = sorted({int.from_bytes(rights[:8], "big") for rights in tickets})
     matches = [t for t in found if t in UPDATE_IDS]
+    if not found:
+        matches = sorted({t for t in metas if t in UPDATE_IDS})
     if len(matches) == 1:
         return matches[0]
     if matches:
@@ -38,7 +42,11 @@ def update_title(tickets):
                          + ", ".join(f"{t:016X}" for t in matches) + ")")
     wanted = " or ".join(f"{t:016X}" for t in UPDATE_IDS)
     seen = ", ".join(f"{t:016X}" for t in found) or "none"
-    raise ValueError(f"Not the game's update: no ticket for title {wanted} (tickets found: {seen})")
+    if found:
+        raise ValueError(f"Not the game's update: no ticket for title {wanted} (tickets found: {seen})")
+    contents = ", ".join(f"{t:016X}" for t in sorted(set(metas))) or "none"
+    raise ValueError(f"Not the game's update: no ticket or content meta for title {wanted} (tickets found: none; "
+                     f"content meta titles: {contents})")
 
 
 def _tickets(files, read):
@@ -90,18 +98,25 @@ def unpack(path, keys_path, out_dir):
     read = lambda o, s: (f.seek(o), f.read(s))[1]
     files = nx.parse_pfs0(read, 0)
     tk = _tickets(files, read)
-    update_id = update_title(tk)
-    program_id = update_id & ~0x800
-    program = None
+    programs, metas = [], []  # (title ID, name, offset, size, header) of each program content; content meta titles
     for name, off, size in files:
-        if name.endswith(".cnmt.nca") or not (name.endswith(".nca") or name.endswith(".ncz")):
+        if not (name.endswith(".nca") or name.endswith(".ncz")):
             continue
         hdr = nx.xts_dec_sectors(keys["header_key"], read(off, 0xC00), 0)
-        if hdr[0x205] == 0 and struct.unpack_from("<Q", hdr, 0x210)[0] == program_id:
-            program = (name, off, size, hdr)
+        title = struct.unpack_from("<Q", hdr, 0x210)[0]
+        if name.endswith(".cnmt.nca"):
+            metas.append(title)
+        elif hdr[0x205] == 0:
+            programs.append((title, name, off, size, hdr))
+    update_id = update_title(tk, metas)
+    program_id = update_id & ~0x800
+    program = next((p[1:] for p in programs if p[0] in (program_id, update_id)), None)
     if not program:
         raise ValueError("The update has no program content")
     name, off, size, hdr = program
+    if any(hdr[0x230:0x240]) and bytes(hdr[0x230:0x240]) not in tk and not name.endswith(".ncz"):
+        raise ValueError("Not the game's update: its program content needs a ticket the file does not have "
+                         f"(rights ID {bytes(hdr[0x230:0x240]).hex()}); dump the update again with its ticket")
     secs = _sections(hdr)
     if name.endswith(".ncz"):
         import zstandard  # BSD-3-Clause; only needed for .nsz

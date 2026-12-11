@@ -4,8 +4,11 @@ symbols.txt and extra_entries.txt hold addresses of the tested base game. Anothe
 release, GitHub issue #3) has the same code at other addresses. signatures.json, made once from the tested base,
 holds for every named function and main extra entry only the length of its function and hashes of its body with
 PC-relative fields and ADRP-relative offsets masked (no game bytes). Setup looks for each one in the user's main;
-a data symbol follows the ADRP references of a function that uses it. Every name must be found exactly once, with
-an unchanged body, or the version is refused with the names that differ: a hook on changed code needs a person.
+a data symbol follows the ADRP references of a function that uses it. Every hooked function, every function or data
+the runtime uses, must be found exactly once with an unchanged body, or the version is refused with the names that
+differ: a hook on changed code needs a person. A function only named for logs, or a tracked entry point, whose body
+changed is placed by its first words near where its neighbours moved, or left out with a warning (the Japanese
+release changes MainThread_FrameLoop and the entry point 0x100039d1ec, GitHub issue #3).
 
     python tools/recomp/symbol_signatures.py make --base-main <base exefs>/main --functable <base generated>/functable.c
     python tools/recomp/symbol_signatures.py find --main <exefs>/main --out <dir>
@@ -69,6 +72,22 @@ def _symbols(path):
         if m:
             out.append((m.group(4), int(m.group(2), 16), m.group(6)))
     return out
+
+
+def _hooked(path):
+    """Names marked `hook` in symbols.txt."""
+    return {m.group(4) for m in map(SYMBOL_LINE.match, Path(path).read_text(encoding="utf-8").splitlines())
+            if m and m.group(7).split("#")[0].split()[:1] == ["hook"]}
+
+
+def _used(names, runtime):
+    """Names the runtime sources refer to (f_<Name>, f_<Name>_orig, HW_ADDR_<Name>)."""
+    files = [f for f in sorted(Path(runtime).rglob("*")) if f.suffix in (".c", ".cc", ".cpp", ".h", ".hpp", ".inl")]
+    if not files:
+        return set(names)  # no runtime sources to look at: every name is needed
+    text = "".join(f.read_text(encoding="utf-8", errors="replace") for f in files if f.is_file())
+    refs = set(re.findall(r"\b(?:f_|HW_ADDR_)([A-Za-z]\w*)", text))
+    return {n for n in names if n in refs or n + "_orig" in refs}
 
 
 def make(base_main, functable, symbols=HERE / "symbols.txt", extra=HERE / "extra_entries.txt"):
@@ -139,8 +158,9 @@ class Finder:
                 if a + sig["len"] <= self.end and body(self.img, a, sig["len"])["body"] == sig["body"]]
 
 
-def find(main, sig_path=SIGNATURES, symbols=HERE / "symbols.txt"):
-    """symbols.txt and extra_entries.txt text for this main, or NotFound naming every symbol that differs."""
+def find(main, sig_path=SIGNATURES, symbols=HERE / "symbols.txt", runtime=HERE.parents[1] / "runtime", warn=None):
+    """symbols.txt and extra_entries.txt text for this main, or NotFound naming every symbol that differs. warn gets
+    one line for every log-only name or entry point that was placed by its first words or left out."""
     sigs = json.loads(Path(sig_path).read_text(encoding="utf-8"))
     funcs = [s for s in sigs["symbols"] if s["kind"] == "func"] + [e for e in sigs["extra"] if "body" in e]
     anchors = [a for s in sigs["symbols"] for a in s.get("anchors", [])]
@@ -154,13 +174,39 @@ def find(main, sig_path=SIGNATURES, symbols=HERE / "symbols.txt"):
     # A function that occurs more than once (identical copies) takes the copy nearest its expected place.
     placed = {id(s): MAIN + min(c, key=lambda a: abs(a - start(s) - median)) + s["at"]
               for s, c in zip(funcs, hits) if c}
-    new, missing = {}, []
+    moves = sorted((start(s), placed[id(s)] - MAIN - s["at"] - start(s)) for s in funcs if id(s) in placed)
+
+    def near(s):
+        """A changed function placed by its first words: one occurrence within 0x1000 of where the nearest found
+        function moved to, else None."""
+        if not moves:
+            return None
+        i = bisect.bisect_left(moves, (start(s),))
+        shift = min(moves[max(i - 1, 0):i + 1], key=lambda m: abs(m[0] - start(s)))[1]
+        at = [a for a in f.found.get((min(s["len"], HEAD * 4), s["head"]), [])
+              if abs(a - start(s) - shift) <= 0x1000]
+        return MAIN + at[0] + s["at"] if len(at) == 1 else None
+
+    def changed(s, label):
+        """A log-only name or entry point whose body changed: placed by its first words, or left out (None)."""
+        addr = near(s)
+        if warn:
+            warn(f"{label} changed in this version; " + (f"placed at {addr:#x} by its first words" if addr else
+                 "left out" + (" (a jump to it stops the game and records it)" if "name" not in s else "")))
+        return addr
+
+    required = _hooked(symbols) | _used([s["name"] for s in sigs["symbols"]], runtime)
+    new, missing, dropped = {}, [], set()
     for s in sigs["symbols"]:
         if s["kind"] == "func":
             if id(s) in placed:
                 new[s["name"]] = placed[id(s)]
-            else:
+            elif s["name"] in required:
                 missing.append(s["name"])
+            elif addr := changed(s, s["name"]):
+                new[s["name"]] = addr
+            else:
+                dropped.add(s["name"])
             continue
         if "window" in s:
             continue
@@ -192,15 +238,17 @@ def find(main, sig_path=SIGNATURES, symbols=HERE / "symbols.txt"):
             extras.append(e["addr"])  # another module: the caller checks that module is unchanged
         elif id(e) in placed:
             extras.append(placed[id(e)])
-        else:
-            missing.append(f"extra entry {e['addr']:#x}")
+        elif addr := changed(e, f"entry point {e['addr']:#x}"):
+            extras.append(addr)
     if missing:
         raise NotFound(f"{len(missing)} of the game's {len(sigs['symbols']) + len(sigs['extra'])} named functions "
                        "and data differ in this version: " + ", ".join(missing))
     lines = ["# Found by tools/recomp/symbol_signatures.py in this build of main (names and notes of symbols.txt)."]
     for line in Path(symbols).read_text(encoding="utf-8").splitlines():
         m = SYMBOL_LINE.match(line)
-        if m:
+        if m and m.group(4) in dropped:
+            line = "# not in this version (named for logs only): " + line.strip()
+        elif m:
             line = f"{m.group(1)}{new[m.group(4)]:#x}{m.group(3)}{m.group(4)}{m.group(5)}{m.group(6)}{m.group(7)}"
         lines.append(line)
     return "\n".join(lines) + "\n", "\n".join(f"{x:#x}" for x in extras) + "\n"

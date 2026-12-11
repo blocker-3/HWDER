@@ -417,8 +417,9 @@ class Fixture(unittest.TestCase):
         for name in ("symbol_signatures.py", "signatures.json", "symbols.txt"):
             (self.root / "tools/recomp" / name).write_text("synthetic " + name)
         found, commands = [], []
-        def find(main, signatures, symbols):
-            found.append((main, signatures, symbols))
+        def find(main, signatures, symbols, runtime, warn):
+            found.append((main, signatures, symbols, runtime))
+            warn("MainThread_FrameLoop changed in this version; left out")
             return "0x1000000100  Synthetic  func\n", "0x1000000200\n"
         def run(args, cwd):
             commands.append([str(a) for a in args]); self.run_stage(args, cwd)
@@ -427,7 +428,7 @@ class Fixture(unittest.TestCase):
                 setup.prepare(self.root, self.cache, self.nsp, self.keys, 2, self.toolchain, run,
                               lambda nsp, keys: self.modules)
         self.assertEqual(found, [(self.modules["main"], self.root / "tools/recomp/signatures.json",
-                                  self.root / "tools/recomp/symbols.txt")])
+                                  self.root / "tools/recomp/symbols.txt", self.root / "runtime")])
         profile = setup.read_json(self.cache / "last-success.json")["profile"]
         self.assertTrue(profile.startswith("found-symbols-"), profile)
         symbols = next((self.cache / "symbols").glob("*/output/symbols.txt"))
@@ -442,7 +443,7 @@ class Fixture(unittest.TestCase):
         self.modules["main"] += b"different version"
         for name in ("symbol_signatures.py", "signatures.json", "symbols.txt"):
             (self.root / "tools/recomp" / name).write_text("synthetic " + name)
-        def find(main, signatures, symbols):
+        def find(main, signatures, symbols, runtime, warn):
             raise symbol_signatures.NotFound("2 of the game's 50 named functions and data differ: Camera_Update, g_Scene")
         with patch.dict(os.environ, {local_game.TRY_UNSUPPORTED: "1"}), patch.object(symbol_signatures, "find", find):
             with self.assertRaisesRegex(ValueError, "Unsupported game version.*cannot build it: 2 of .*Camera_Update"):
