@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.3.7-rc1 (2026-12-11, pre-release)
 
 - **The Japanese release could not be prepared** (reported in #3). Its update (01002AB007FD2800) was refused with "no ticket for title 0100AE00096EA800", and with Try anyway the base game stopped at "Camera_Update ... is not a recompiled function start". The Japanese game has the same code at other addresses. The update is now accepted, and with Try anyway the addresses are looked up in the game itself. A version in which any of the code HWDER changes is different now stops before building, with a list of what differs. The Japanese release is still untested.
 
