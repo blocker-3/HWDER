@@ -1,0 +1,521 @@
+{
+ "schema": 1,
+ "base_main_sha256": "2bf9bd65f0c196a1217da0f91c7e6c11c866d1a45364f8adf5840abc2f5e029a",
+ "symbols": [
+  {
+   "name": "Camera_BuildProj",
+   "kind": "func",
+   "addr": 68725231328,
+   "at": 0,
+   "len": 268,
+   "head": "0b7c2b46638501ea69719a6722579408",
+   "body": "ab98f096c40630590ceed0c7c5083169"
+  },
+  {
+   "name": "Camera_Update",
+   "kind": "func",
+   "addr": 68725230456,
+   "at": 0,
+   "len": 196,
+   "head": "47393662b20f453420db4a4a89fcc874",
+   "body": "e2e7e9af5ec138328f6614a34ef6e15b"
+  },
+  {
+   "name": "Camera_BuildView",
+   "kind": "func",
+   "addr": 68725230652,
+   "at": 0,
+   "len": 676,
+   "head": "5dd09c1cdb6ed29101182b3affc2e17f",
+   "body": "ce17eae560f6dd279040c210eb1896fd"
+  },
+  {
+   "name": "Camera_CopyFrom",
+   "kind": "func",
+   "addr": 68723568356,
+   "at": 0,
+   "len": 56,
+   "head": "43896d104e7b90c62acdbe0933f72edd",
+   "body": "0e671332c7d99eb6b776550c8094d6dc"
+  },
+  {
+   "name": "RenderCamera_Sync",
+   "kind": "func",
+   "addr": 68723492300,
+   "at": 0,
+   "len": 720,
+   "head": "cd6b89a121d39316d5a35d605011d203",
+   "body": "2beaa0c1b8b40a5c2fd5028f3db4d0c1"
+  },
+  {
+   "name": "RenderCamera_SyncAll",
+   "kind": "func",
+   "addr": 68723499428,
+   "at": 0,
+   "len": 16,
+   "head": "431d112ff6f23d854c9addba761d75c1",
+   "body": "431d112ff6f23d854c9addba761d75c1"
+  },
+  {
+   "name": "Scene_GetRenderCamera",
+   "kind": "func",
+   "addr": 68723500596,
+   "at": 0,
+   "len": 68,
+   "head": "0e869d8daab1692922789fd052ea6edf",
+   "body": "b5b9dac4263016221a3a205e4836c389"
+  },
+  {
+   "name": "CameraConstants_Upload",
+   "kind": "func",
+   "addr": 68723477108,
+   "at": 0,
+   "len": 1556,
+   "head": "3a689a6d708ff3b721036f7aafee6d56",
+   "body": "09814ff71d740f025eb8e6ec0faeeb46"
+  },
+  {
+   "name": "g_CameraManager",
+   "kind": "data",
+   "addr": 68732196992,
+   "anchors": [
+    {
+     "ref": 0,
+     "len": 48,
+     "head": "09b067f188359c6ee31906b2a8322424",
+     "body": "85e3a07f60c8393d49857598813821a6"
+    },
+    {
+     "ref": 0,
+     "len": 68,
+     "head": "95ec5a02c963d76b0aaa4ae9a95c1275",
+     "body": "305dca9cb55a5d2ad480ec8c690d9b5a"
+    },
+    {
+     "ref": 0,
+     "len": 76,
+     "head": "348a69a1c50dd31c6d3d096bf5496b46",
+     "body": "66d0b070393dedc710761d253aeeda51"
+    }
+   ]
+  },
+  {
+   "name": "g_Scene",
+   "kind": "data",
+   "addr": 68732237288,
+   "anchors": [
+    {
+     "ref": 0,
+     "len": 72,
+     "head": "5e59fdd6d7ddfce634a8c0962a2f838c",
+     "body": "346f41f51d427628d94727d7478c55f8"
+    },
+    {
+     "ref": 3,
+     "len": 324,
+     "head": "60ad75881570002097c0e940865dd2c7",
+     "body": "60afee40cf9b152d7ae80586c26d5244"
+    }
+   ]
+  },
+  {
+   "name": "g_GfxGlobals",
+   "kind": "data",
+   "addr": 68732198368,
+   "anchors": [
+    {
+     "ref": 0,
+     "len": 20,
+     "head": "2141b6929c86fbb05d87cfd75df0f60f",
+     "body": "2141b6929c86fbb05d87cfd75df0f60f"
+    },
+    {
+     "ref": 0,
+     "len": 100,
+     "head": "1814ee2bdbcc224a957182cf1911b6a9",
+     "body": "b36e16b9660b55f274784ab6414ee9cb"
+    },
+    {
+     "ref": 0,
+     "len": 228,
+     "head": "32ac9ee53bed8e4db9e0c5bbd5513bb6",
+     "body": "7a07d2f1849b35b9fcd72dfc9e6ce37a"
+    }
+   ]
+  },
+  {
+   "name": "game_sincosf",
+   "kind": "func",
+   "addr": 68719541616,
+   "at": 0,
+   "len": 812,
+   "head": "b8126dbdc70294bb738a0f20d177e6c1",
+   "body": "3bd54e1ca9a3ab9a63aa214e2996d21f"
+  },
+  {
+   "name": "FrameDelta60a",
+   "kind": "data",
+   "addr": 68727064528,
+   "anchors": [
+    {
+     "ref": 0,
+     "len": 700,
+     "head": "524840fddb3c67456db9d9eb9d38b9f1",
+     "body": "e64ce48b1a97e43f839034b66e5e22dd"
+    },
+    {
+     "ref": 15,
+     "len": 2400,
+     "head": "ac1aefaab8d0013d7e790f091f14659a",
+     "body": "185e7b6a938bad9412dc482b23ac025f"
+    },
+    {
+     "ref": 14,
+     "len": 2400,
+     "head": "9fd8e4cc4d2026aa02cd17f427b8feca",
+     "body": "d5e60f276acd77dcee9be69af8ef156a"
+    }
+   ]
+  },
+  {
+   "name": "FrameDelta60b",
+   "kind": "data",
+   "addr": 68727074872,
+   "anchors": [],
+   "window": "13a9d3b36570b2945555132aaaba8c38"
+  },
+  {
+   "name": "FrameDelta30",
+   "kind": "data",
+   "addr": 68727063212,
+   "anchors": [
+    {
+     "ref": 0,
+     "len": 912,
+     "head": "5421317128550a10db1c66e1ff3a4386",
+     "body": "cd518d47a9000df0b71c7633e056a010"
+    }
+   ]
+  },
+  {
+   "name": "StageLod_Update",
+   "kind": "func",
+   "addr": 68723959308,
+   "at": 0,
+   "len": 476,
+   "head": "fce387682c54246865e72623614cfda6",
+   "body": "3a497103137df48ffaf75702779783f8"
+  },
+  {
+   "name": "StageLod_ScaleFlag",
+   "kind": "func",
+   "addr": 68724020688,
+   "at": 0,
+   "len": 28,
+   "head": "75d2ab55dcf98803a9aead63fa875132",
+   "body": "75d2ab55dcf98803a9aead63fa875132"
+  },
+  {
+   "name": "Perf_IsHandheld",
+   "kind": "func",
+   "addr": 68723470568,
+   "at": 0,
+   "len": 80,
+   "head": "f93a6614b226e588d54e7967c142c4ba",
+   "body": "31399fc2bb9258125aff8ede98c7cdb8"
+  },
+  {
+   "name": "StageLod_CrowdOwner",
+   "kind": "data",
+   "addr": 68732238464,
+   "anchors": [
+    {
+     "ref": 0,
+     "len": 76,
+     "head": "d81283981deb72c14b28410340aab585",
+     "body": "c24cd6072f7064f3b1176bb887147d62"
+    },
+    {
+     "ref": 2,
+     "len": 476,
+     "head": "fce387682c54246865e72623614cfda6",
+     "body": "3a497103137df48ffaf75702779783f8"
+    }
+   ]
+  },
+  {
+   "name": "StageLod_CrowdCap",
+   "kind": "func",
+   "addr": 68720987036,
+   "at": 0,
+   "len": 12,
+   "head": "d1cd0413be50609ca51c1e87502f11ad",
+   "body": "d1cd0413be50609ca51c1e87502f11ad"
+  },
+  {
+   "name": "StageLod_ModeGate",
+   "kind": "func",
+   "addr": 68724021680,
+   "at": 0,
+   "len": 76,
+   "head": "11cc3923d683c92fafeee74eaf68ee89",
+   "body": "c2e0249526bdae4cf0173293b1eb2af3"
+  },
+  {
+   "name": "Perf_ReadConfiguration",
+   "kind": "func",
+   "addr": 68723470436,
+   "at": 0,
+   "len": 68,
+   "head": "3963a1c49b9c6e18caac6f7f57063805",
+   "body": "f7c6d4c47c9c79ae22cfcc0a85a26730"
+  },
+  {
+   "name": "StagePart_UpdateLod",
+   "kind": "func",
+   "addr": 68723929880,
+   "at": 0,
+   "len": 976,
+   "head": "1ca12b34e3658fdfb78264e1a3d6cbf9",
+   "body": "5d906f7fa3eac66b032a36171728bdb4"
+  },
+  {
+   "name": "StagePart_UpdateFade",
+   "kind": "func",
+   "addr": 68723931408,
+   "at": 0,
+   "len": 648,
+   "head": "a43349e4e8ad55893a02e7779be9a001",
+   "body": "a5b0331b772bd60f407c138f488f606c"
+  },
+  {
+   "name": "StagePart_Append",
+   "kind": "func",
+   "addr": 68723960388,
+   "at": 0,
+   "len": 492,
+   "head": "15d7d6f151fc9bd18760149bc83bda47",
+   "body": "c775c74aed382d8f81cee78414c4b098"
+  },
+  {
+   "name": "DrawBucket_CountMeshes",
+   "kind": "func",
+   "addr": 68719722572,
+   "at": 0,
+   "len": 388,
+   "head": "8266ed4b14ed0ef2740190fdb4b0f03d",
+   "body": "7e70d43d9a4147332b289b855de89e92"
+  },
+  {
+   "name": "DrawBucket_CopyToList",
+   "kind": "func",
+   "addr": 68723496212,
+   "at": 0,
+   "len": 752,
+   "head": "beaf22905cdfc832236bba96af95e4f6",
+   "body": "7cea7477dde16bb997a8841407bb6fde"
+  },
+  {
+   "name": "StageList_Draw",
+   "kind": "func",
+   "addr": 68723506140,
+   "at": 0,
+   "len": 144,
+   "head": "c403de508558177c401f08f3cec5b19c",
+   "body": "c2f676230de1de4836efd10a80d4a351"
+  },
+  {
+   "name": "DrawList_Render",
+   "kind": "func",
+   "addr": 68723508812,
+   "at": 0,
+   "len": 1220,
+   "head": "beaf22905cdfc832236bba96af95e4f6",
+   "body": "9ebcc159f89c5b42942c76e99bb4a275"
+  },
+  {
+   "name": "StageRecord_Register",
+   "kind": "func",
+   "addr": 68719768900,
+   "at": 0,
+   "len": 2228,
+   "head": "ae8b04b9884b8632a8f383844de576c1",
+   "body": "6c1b0b30ec2f42359573d78886d03a79"
+  },
+  {
+   "name": "MainThread_FrameLoop",
+   "kind": "func",
+   "addr": 68722283356,
+   "at": 0,
+   "len": 2104,
+   "head": "18a21a3288f705b0d54a1ecf5f75efc5",
+   "body": "aba9bdb466eab29a180098923ae0403f"
+  },
+  {
+   "name": "Battle_Tick",
+   "kind": "func",
+   "addr": 68722281300,
+   "at": 0,
+   "len": 780,
+   "head": "e408ae0d760e328c6cea99654b9417fa",
+   "body": "feaadea3b549139678a428a997a433c6"
+  },
+  {
+   "name": "Menu_Frame",
+   "kind": "func",
+   "addr": 68722280572,
+   "at": 0,
+   "len": 728,
+   "head": "d4b46268b680532d35aaa9d1defd8b08",
+   "body": "6e92fc2a302bf97be4ba24fcb1da81ae"
+  },
+  {
+   "name": "GfxDevice_BeginFrame",
+   "kind": "func",
+   "addr": 68724844996,
+   "at": 0,
+   "len": 92,
+   "head": "04db905af10804bc16703df3f2175055",
+   "body": "ec9c4fd44557f042c1970f07404d3dc7"
+  },
+  {
+   "name": "Scene_Draw",
+   "kind": "func",
+   "addr": 68723179420,
+   "at": 0,
+   "len": 280,
+   "head": "b3d577e93282e08427ab489684fd1bc8",
+   "body": "74d5ec07998200147d066808f5502a70"
+  },
+  {
+   "name": "GfxDevice_PresentWindow",
+   "kind": "func",
+   "addr": 68724913852,
+   "at": 0,
+   "len": 2584,
+   "head": "c429ba81b061a3b2c8d7d0a0f7efd6fd",
+   "body": "b4a2b7680c0fb537277e5970824686f3"
+  },
+  {
+   "name": "GfxDevice_EndFrame",
+   "kind": "func",
+   "addr": 68724845088,
+   "at": 0,
+   "len": 176,
+   "head": "fe489e6d2382a1bc3a96cc780e49cbfe",
+   "body": "b6555f4676eb468310ca72b344db8fe7"
+  },
+  {
+   "name": "GfxDevice_Present",
+   "kind": "func",
+   "addr": 68724844156,
+   "at": 0,
+   "len": 484,
+   "head": "a5857c9f472d20f6af9971cf02cebb70",
+   "body": "a63f8a9b50837c64c687b3aabb0473bf"
+  },
+  {
+   "name": "Profiler_Marker",
+   "kind": "func",
+   "addr": 68721454972,
+   "at": 0,
+   "len": 160,
+   "head": "edd1144a8ceec86a4b95c0ceb4b7d70e",
+   "body": "ee977632ba3a88f8534ee03dfd1219d2"
+  },
+  {
+   "name": "UpdateJob_Body",
+   "kind": "func",
+   "addr": 68723177680,
+   "at": 0,
+   "len": 1248,
+   "head": "bd6821e654707bbebcb3782bcb0f1b20",
+   "body": "b8a72cdbe62218ba8aedb42ae1a16981"
+  },
+  {
+   "name": "JobSystem_Run",
+   "kind": "func",
+   "addr": 68724055260,
+   "at": 0,
+   "len": 140,
+   "head": "25e6e0ee627bd5ea6d729f6e1945b267",
+   "body": "9057fabfed05fe455b3e220fa17c0f8d"
+  },
+  {
+   "name": "SceneA_PublishCameras",
+   "kind": "func",
+   "addr": 68721010340,
+   "at": 0,
+   "len": 136,
+   "head": "c944a1be3079e17d0d243a3c1cca31e7",
+   "body": "693bdbf71ff042ae0d4c26d034080ef9"
+  },
+  {
+   "name": "SceneA_Draw",
+   "kind": "func",
+   "addr": 68721010664,
+   "at": 0,
+   "len": 196,
+   "head": "75bcd9cfbc06b555f7315a9346bf2a58",
+   "body": "08fdfdfaeed07a5f4d253cec3ac02989"
+  },
+  {
+   "name": "SceneA_Slot18",
+   "kind": "func",
+   "addr": 68721010476,
+   "at": 0,
+   "len": 188,
+   "head": "5ca143156be0205abfa7e4ef51e51d79",
+   "body": "c8366960f1985f96a0c2391d92ba8805"
+  },
+  {
+   "name": "SceneA_Update",
+   "kind": "func",
+   "addr": 68721009808,
+   "at": 0,
+   "len": 532,
+   "head": "62ac882a8f2d5b549cd4171d93968c3e",
+   "body": "ab29fbd891850567d42809d1ca539bd5"
+  },
+  {
+   "name": "SceneA_PostUpdate",
+   "kind": "func",
+   "addr": 68721009596,
+   "at": 0,
+   "len": 212,
+   "head": "45bc8867906819d62a4f2da77c3b3b85",
+   "body": "42d855e91bb95d333cc21bddeaac48d1"
+  },
+  {
+   "name": "SceneB_PublishCameras",
+   "kind": "func",
+   "addr": 68722464436,
+   "at": 0,
+   "len": 44,
+   "head": "b4753af135be96286af7352a20166e7a",
+   "body": "51e7e998471aa5781fb03cc06be6a5f8"
+  },
+  {
+   "name": "SceneB_Draw",
+   "kind": "func",
+   "addr": 68722464888,
+   "at": 0,
+   "len": 100,
+   "head": "e23036011fde7635fdaf55f0a79151df",
+   "body": "d91286c8d99e32b37a9222b1bd8dd48f"
+  }
+ ],
+ "extra": [
+  {
+   "addr": 68723266028,
+   "at": 0,
+   "len": 820,
+   "head": "b15deb14753660824e1470394f4842be",
+   "body": "612388804982455e73f4e874c7bf046b"
+  },
+  {
+   "addr": 68741251060,
+   "module": "other"
+  }
+ ]
+}

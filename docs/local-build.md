@@ -37,16 +37,24 @@ they do not verify every RomFS asset or certify a dump's provenance.
 
 The Japanese release (title `01002AB007FD2000`, GitHub issue #3) is read too, but no profile covers it
 yet: unless its modules match a profile, Setup stops with "Japanese version ... is not supported yet" and
-the build ID and SHA-256 of its `main`. With a matching profile (its own symbols from
-`tools/recomp/remap_symbols.py`, as for 1.0.1) it would build; the game then asks for Japanese text
+the build ID and SHA-256 of its `main`. Try anyway builds it (below); the game then asks for Japanese text
 (`GetDesiredLanguage` returns `ja`) and keeps saves in the `0100AE00096EA000` folder. Its update
-(`01002AB007FD2800`) is not read.
+(`01002AB007FD2800`) is read like 1.0.1 (docs/game-update.md).
 
 **Try anyway (may crash)** (Windows Setup: Advanced; Linux Setup: next to Prepare; `first_run.py` and
 `linux_setup.py prepare`: `--try-unsupported`; all set `HWDER_TRY_UNSUPPORTED=1`) builds a version no
-profile matches with the closest profile's addresses: 1.0.1's when an update is given, else the base game's.
-It only works if the game's code is laid out exactly as in that version; otherwise the build or the game
-fails. A different module set is still refused.
+profile matches. The Japanese `main` (build ID `6da232f1…`) has the same code as the international one at
+other addresses, so the addresses of `symbols.txt` and `extra_entries.txt` cannot be used as they are.
+Setup looks for every named function, hook and data symbol in the user's `main` instead
+(`tools/recomp/symbol_signatures.py`): `tools/recomp/signatures.json`, made once from the tested base,
+holds for each one only its function's length and hashes of its body with PC-relative fields and
+ADRP-relative offsets masked (no game bytes), and for data the ADRP reference of a function that occurs
+once. Each must be found exactly once with an unchanged body; the result is cached under
+`<cache>/symbols/` and passed to the generator like a profile's own files. On the tested base and on 1.0.1
+it gives exactly `symbols.txt` and `v1.0.1/symbols.txt`. If anything differs, Setup stops before generating
+code and names what differs. A different module set is still refused. After changing `symbols.txt` or
+`extra_entries.txt`, remake the signatures from the tested base: `python tools/recomp/symbol_signatures.py
+make --base-main <base exefs>/main --functable <base generated>/functable.c`.
 
 Setup reads/decrypts the user's NSP with the project's existing `nx_extract` primitives,
 checks title/module hashes, hashes the complete NSP, then writes only those five modules to

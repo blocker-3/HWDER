@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **The Japanese release could not be prepared** (reported in #3). Its update (01002AB007FD2800) was refused with "no ticket for title 0100AE00096EA800", and with Try anyway the base game stopped at "Camera_Update ... is not a recompiled function start". The Japanese game has the same code at other addresses. The update is now accepted, and with Try anyway the addresses are looked up in the game itself. A version in which any of the code HWDER changes is different now stops before building, with a list of what differs. The Japanese release is still untested.
+
 ## v0.3.6 (2026-11-21)
 
 - **Setup no longer says "Your game is running" when it is not** (reported in #25). When the game closed while Setup was not open, Setup kept its launch record. If Windows later gave the same process number to a system process, Setup could not inspect it and refused Update, Prepare and Play until a restart. Such a record now counts as a closed game.

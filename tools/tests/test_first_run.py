@@ -411,11 +411,43 @@ class Fixture(unittest.TestCase):
         self.assertEqual(self.calls, [])
         self.assertFalse((self.cache / "last-success.json").exists())
 
-    def test_try_anyway_builds_unsupported_version_with_base_profile(self):
+    def test_try_anyway_builds_unsupported_version_with_the_symbols_found_in_it(self):
+        from recomp import symbol_signatures
         self.modules["main"] += b"different version"
-        with patch.dict(os.environ, {local_game.TRY_UNSUPPORTED: "1"}):
-            self.prepare()
-        self.assertEqual(setup.read_json(self.cache / "last-success.json")["profile"], "synthetic-only")
+        for name in ("symbol_signatures.py", "signatures.json", "symbols.txt"):
+            (self.root / "tools/recomp" / name).write_text("synthetic " + name)
+        found, commands = [], []
+        def find(main, signatures, symbols):
+            found.append((main, signatures, symbols))
+            return "0x1000000100  Synthetic  func\n", "0x1000000200\n"
+        def run(args, cwd):
+            commands.append([str(a) for a in args]); self.run_stage(args, cwd)
+        with patch.dict(os.environ, {local_game.TRY_UNSUPPORTED: "1"}), patch.object(symbol_signatures, "find", find):
+            for _ in range(2):  # found once, then from the cache
+                setup.prepare(self.root, self.cache, self.nsp, self.keys, 2, self.toolchain, run,
+                              lambda nsp, keys: self.modules)
+        self.assertEqual(found, [(self.modules["main"], self.root / "tools/recomp/signatures.json",
+                                  self.root / "tools/recomp/symbols.txt")])
+        profile = setup.read_json(self.cache / "last-success.json")["profile"]
+        self.assertTrue(profile.startswith("found-symbols-"), profile)
+        symbols = next((self.cache / "symbols").glob("*/output/symbols.txt"))
+        self.assertEqual(symbols.read_text(), "0x1000000100  Synthetic  func\n")
+        generate = next(c for c in commands if "-m" in c)
+        self.assertIn(str(symbols), generate)
+        self.assertIn(str(symbols.with_name("extra_entries.txt")), generate)
+        self.assertNotIn(str(self.root / "tools/recomp/extra_entries.txt"), generate)
+
+    def test_try_anyway_refuses_a_version_whose_named_code_changed(self):
+        from recomp import symbol_signatures
+        self.modules["main"] += b"different version"
+        for name in ("symbol_signatures.py", "signatures.json", "symbols.txt"):
+            (self.root / "tools/recomp" / name).write_text("synthetic " + name)
+        def find(main, signatures, symbols):
+            raise symbol_signatures.NotFound("2 of the game's 50 named functions and data differ: Camera_Update, g_Scene")
+        with patch.dict(os.environ, {local_game.TRY_UNSUPPORTED: "1"}), patch.object(symbol_signatures, "find", find):
+            with self.assertRaisesRegex(ValueError, "Unsupported game version.*cannot build it: 2 of .*Camera_Update"):
+                self.prepare()
+        self.assertEqual(self.calls, [])
 
     def test_source_change_during_generation_is_not_cached(self):
         runner = self.run_stage

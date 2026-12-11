@@ -12,7 +12,8 @@ TITLE_ID = 0x0100AE00096EA000
 TITLE_ID_JP = 0x01002AB007FD2000
 TITLE_IDS = (TITLE_ID, TITLE_ID_JP)
 MANIFEST = Path(__file__).resolve().parent / "supported_games.json"
-# Setup's "Try anyway (may crash)": build a version no profile matches with the closest profile's addresses.
+# Setup's "Try anyway (may crash)": build a version no profile matches, with the named functions and data looked up
+# in its main (first_run.find_symbols, tools/recomp/symbol_signatures.py).
 TRY_UNSUPPORTED = "HWDER_TRY_UNSUPPORTED"
 
 
@@ -148,14 +149,6 @@ def supported_profile(modules, manifest):
             return profile["id"]
     raise ValueError("Unsupported game version: ExeFS SHA-256 does not match the tested base game ("
                      + main_identity(modules) + "). No code generated")
-
-
-def fallback_profile(with_update, manifest):
-    """The profile "Try anyway" builds an unknown version with: 1.0.1's addresses with an update, else the base's."""
-    for entry in json.loads(Path(manifest).read_text(encoding="utf-8"))["profiles"]:
-        if ("recomp" in entry) == with_update:
-            return entry["id"]
-    raise ValueError("No profile to try an unsupported version with")
 
 
 def profile(profile_id, manifest):

@@ -285,10 +285,41 @@ def unpack_update(cache, update, keys):
     return completed_stage(cache, "update", key, lambda out: game_update.unpack(update, keys, out))
 
 
+def find_symbols(cache, root, modules, unsupported):
+    """Try anyway with a version no profile lists (the Japanese release, GitHub issue #3): the functions and data
+    the runtime names are looked up in this main by their masked bodies (tools/recomp/symbol_signatures.py).
+    Refused, naming what differs, when any of them changed: building with another version's addresses fails."""
+    from recomp import symbol_signatures
+    main_sha = hashlib.sha256(modules["main"]).hexdigest()
+    recomp_dir = root / "tools" / "recomp"
+    key = digest({"schema": SCHEMA, "main": main_sha, "finder": file_hash(recomp_dir / "symbol_signatures.py"),
+                  "signatures": file_hash(recomp_dir / "signatures.json"),
+                  "symbols": file_hash(recomp_dir / "symbols.txt")})
+    def produce(out):
+        try:
+            symbols, extra = symbol_signatures.find(modules["main"], recomp_dir / "signatures.json",
+                                                    recomp_dir / "symbols.txt")
+        except symbol_signatures.NotFound as e:
+            raise ValueError(f"{unsupported}. Setup looked for the game code it changes in this version and cannot "
+                             f"build it: {e}") from None
+        (out / "symbols.txt").write_text(symbols, encoding="utf-8")
+        (out / "extra_entries.txt").write_text(extra, encoding="utf-8")
+    log(f"warning: {unsupported}; looking for the game code HWDER changes in this version")
+    found = completed_stage(cache, "symbols", key, produce)
+    manifest = json.loads((root / "tools" / "supported_games.json").read_text(encoding="utf-8"))
+    tested = next(p for p in manifest["profiles"] if "recomp" not in p)  # the base game the symbols come from
+    other = [n for n, h in tested["modules_sha256"].items()
+             if n != "main" and hashlib.sha256(modules[n]).hexdigest() != h]
+    log("found every function and data address HWDER uses; building this untested version anyway, it may crash "
+        "or misbehave" + (f" (modules that differ from the tested game: {', '.join(other)})" if other else ""))
+    return f"found-symbols-{main_sha[:12]}", {"symbols": str(found / "symbols.txt"),
+                                              "extra": [str(found / "extra_entries.txt")]}
+
+
 def prepare(root, cache, nsp, keys, jobs, toolchain, run=run_command, read_modules=None, before_publish=None,
             update=None, prune=False):
     """Injectable stage boundary permits meaningful synthetic orchestration/failure tests."""
-    from local_game import read_program, supported_profile, profile as profile_entry, fallback_profile, try_unsupported
+    from local_game import read_program, supported_profile, profile as profile_entry, try_unsupported
     root, cache, nsp, keys = map(Path, (root, cache, nsp, keys))
     if not nsp.is_file() or nsp.suffix.lower() != ".nsp" or not keys.is_file():
         raise ValueError("Supply an existing .nsp and your own prod.keys via --nsp/--keys or HWDER_NSP/HWDER_KEYS")
@@ -308,12 +339,11 @@ def prepare(root, cache, nsp, keys, jobs, toolchain, run=run_command, read_modul
         modules = {**modules, "main": (update_dir / "exefs" / "main").read_bytes()}
     try:
         profile = supported_profile(modules, root / "tools" / "supported_games.json")
+        recomp = profile_entry(profile, root / "tools" / "supported_games.json").get("recomp", {})
     except ValueError as e:
         if not try_unsupported():
             raise
-        profile = fallback_profile(update is not None, root / "tools" / "supported_games.json")
-        log(f"warning: {e}; trying anyway with the addresses of {profile}: the game may fail to build, crash or misbehave")
-    recomp = profile_entry(profile, root / "tools" / "supported_games.json").get("recomp", {})
+        profile, recomp = find_symbols(cache, root, modules, e)
     log(f"supported version: {profile}; hashing complete NSP for cache identity")
     game_hash = file_hash(nsp)
     if before != (nsp.stat().st_size, nsp.stat().st_mtime_ns):
@@ -535,7 +565,7 @@ def main():
                        help="Linux: add the game to Steam without asking (closes and restarts a running Steam)")
     steam.add_argument("--no-steam", action="store_true", help="Linux: do not offer to add the game to Steam")
     ap.add_argument("--try-unsupported", action="store_true",
-                    help="build a game version no profile matches anyway, with the closest profile (may crash)")
+                    help="build a game version no profile matches anyway, with the named code looked up in it (may crash)")
     a = ap.parse_args()
     if a.try_unsupported:
         os.environ["HWDER_TRY_UNSUPPORTED"] = "1"
