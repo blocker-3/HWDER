@@ -48,7 +48,7 @@ default) picks late objects over hitches. Compiled pipelines are saved beside `h
 launches, so this fades as you play. The warmup list is kept across HWDER updates; only a new GPU, graphics
 driver or warmup format version starts it over (the driver cache may still help). Deleting both files is safe.
 Setup also places `pipeline_catalog.bin` beside `hwder.exe`: a list of the pipelines seen on the title screen,
-menus and first stages, without any game code. It covers both the US/EU and the Japanese release, and the
+menus and the first battle, without any game code. It covers both the US/EU and the Japanese release, and the
 pipelines it names are compiled from your own game behind the preparation screen at startup.
 Internals: [pipeline cache](pipeline-cache.md).
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **The first fight and the way back to the title screen hitched on a fresh install** (reported in #3). Each graphics pipeline was compiled the first time the game drew it. Setup now installs a list of the pipelines seen on the title screen, the menus and the first battle (`pipeline_catalog.bin`, settings only, no game code), and they are compiled from your own game on the preparation screen before the game starts. The list is used for the Japanese release too; a shader that differs there is compiled during play as before. The warmup list beside the game is kept across HWDER updates (the player guide said otherwise).
+
 ## v0.3.7-rc2 (2026-12-11, pre-release)
 
 - **The Japanese update was still refused, and Try anyway still stopped** (reported in #3). An update file without a ticket was refused with "no ticket for title ... (tickets found: none)". It is now recognized by the title ID in its content. If its content still needs the ticket, Setup asks for a dump that includes it. With Try anyway, the Japanese base game stopped because MainThread_FrameLoop and one starting point of the code differ from the international release. Neither is code HWDER changes: one only names log lines, the other is a place the build starts from. Such code is now found by its first instructions, or left out with a warning. Code HWDER changes must still match exactly. The Japanese release is still untested.
