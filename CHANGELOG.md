@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## v0.3.7-rc3 (2026-12-13, pre-release)
 
-- **The first fight and the way back to the title screen hitched on a fresh install** (reported in #3). Each graphics pipeline was compiled the first time the game drew it. Setup now installs a list of the pipelines seen on the title screen, the menus and the first battle (`pipeline_catalog.bin`, settings only, no game code), and they are compiled from your own game on the preparation screen before the game starts. The list is used for the Japanese release too; a shader that differs there is compiled during play as before. The warmup list beside the game is kept across HWDER updates (the player guide said otherwise).
+- **The first fight and the way back to the title screen hitched on a fresh install** (reported in #3). Each graphics pipeline was compiled the first time the game drew it. Setup now installs a list of the pipelines seen on the title screen, the menus and the first battle (`pipeline_catalog.bin`, settings only, no game code), and they are compiled from your own game on the preparation screen before the game starts. The list is used for the Japanese release too; a shader that differs there is compiled during play as before. The warmup list beside the game is kept across HWDER updates (the player guide said otherwise). The Japanese release is still untested.
 
 ## v0.3.7-rc2 (2026-12-11, pre-release)
 
