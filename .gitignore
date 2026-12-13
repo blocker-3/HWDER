@@ -39,6 +39,7 @@ shots/
 # private compiled shader recipes and local metadata collection/evidence
 pipeline_warmup.bin
 pipeline_catalog.bin
+!/runtime/catalog/pipeline_catalog.bin
 runs/
 
 # local launchers (machine-specific game paths); users start Setup or hwder.exe

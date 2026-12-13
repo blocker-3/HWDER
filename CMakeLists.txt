@@ -205,6 +205,14 @@ add_custom_target(hwder_version
     COMMENT "Stamping version"
     VERBATIM)
 add_dependencies(hwder hwder_version)
+# The shipped metadata pipeline catalog (docs/pipeline-cache.md) goes next to the exe, where startup reads it.
+# Setup publishes it to the play folder itself (tools/first_run.py); this covers builds run in place.
+set(HW_CATALOG ${CMAKE_SOURCE_DIR}/runtime/catalog/pipeline_catalog.bin)
+if(EXISTS ${HW_CATALOG} AND NOT HWDER_PUBLIC_RUNTIME_LINK_ONLY)
+    add_custom_command(TARGET hwder POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${HW_CATALOG} $<TARGET_FILE_DIR:hwder>/pipeline_catalog.bin
+        VERBATIM)
+endif()
 target_include_directories(hwder PRIVATE ${HW_VERSION_DIR})
 target_link_libraries(hwder PRIVATE hwder_game SDL3::SDL3-static)
 if(WIN32)

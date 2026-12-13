@@ -11,6 +11,10 @@ using Digest = std::array<u8, 32>;
 constexpr size_t kMaxBytes = 16 * 1024 * 1024;
 constexpr u32 kMaxSourceBytes = 0x100050;
 constexpr u64 kTitleId = 0x0100AE00096EA000ull;
+// The Japanese release reads the same shader archives; every source is still checked by SHA256
+// against the selected game, so a program whose bytes differ falls back to normal compiling.
+constexpr u64 kTitleIdJp = 0x01002AB007FD2000ull;
+inline bool supported_title(u64 title) { return title == kTitleId || title == kTitleIdJp; }
 struct Locator {
     std::string resource;  // relative RomFS filename; never a host path
     u64 offset = 0;        // SPH offset inside the uncompressed NVN resource

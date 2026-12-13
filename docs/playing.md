@@ -45,8 +45,12 @@ Each graphics pipeline is compiled the first time the game needs it, so the open
 an object appearing a moment late. Graphics > Shaders > "Compile shaders in the background" (on by
 default) picks late objects over hitches. Compiled pipelines are saved beside `hwder.exe`
 (`pipeline_cache.bin`, `pipeline_warmup.bin`) and prebuilt before the startup screen on later
-launches, so this fades as you play. A new HWDER version, GPU or graphics driver starts the warmup list
-over (the driver cache may still help). Deleting both files is safe. Internals: [pipeline cache](pipeline-cache.md).
+launches, so this fades as you play. The warmup list is kept across HWDER updates; only a new GPU, graphics
+driver or warmup format version starts it over (the driver cache may still help). Deleting both files is safe.
+Setup also places `pipeline_catalog.bin` beside `hwder.exe`: a list of the pipelines seen on the title screen,
+menus and first stages, without any game code. It covers both the US/EU and the Japanese release, and the
+pipelines it names are compiled from your own game behind the preparation screen at startup.
+Internals: [pipeline cache](pipeline-cache.md).
 
 ## Requirements, controls and files
 

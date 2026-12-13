@@ -41,7 +41,7 @@ void stage_fields(Codec& c, Stage& s) {
     c.word(s.options.bloom_cbuf);c.word(s.options.bloom_offset);
 }
 bool valid(const Catalog& cat) {
-    if(cat.title!=kTitleId || cat.scope.empty() || cat.scope.size()>128 ||
+    if(!supported_title(cat.title) || cat.scope.empty() || cat.scope.size()>128 ||
        cat.programs.size()>warmup::kMaxPrograms || cat.pipelines.size()>warmup::kMaxPipelines)return false;
     for(unsigned char ch:cat.scope)if(ch<32 || ch==127)return false;
     for(const auto& p:cat.programs) {

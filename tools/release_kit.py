@@ -21,6 +21,7 @@ import zipfile
 TOOLS = Path(__file__).resolve().parent
 ROOT = TOOLS.parent
 sys.path.insert(0, str(TOOLS))
+import catalog_file  # noqa: E402
 import make_dist  # noqa: E402
 import make_setup_dist  # noqa: E402
 import managed_tools  # noqa: E402
@@ -98,10 +99,16 @@ def check_zip(target):
     with zipfile.ZipFile(target) as z:
         names = z.namelist()
         bad = []
+        catalog = None
         for name in names:
             p = PurePosixPath(name)
             parts = {x.lower() for x in p.parts}
-            if (parts & FORBIDDEN_PARTS or p.suffix.lower() in FORBIDDEN_SUFFIXES
+            if name == "source/" + catalog_file.SHIPPED:
+                try:
+                    catalog = catalog_file.check(z.read(name))
+                except ValueError as e:
+                    bad.append(f"{name} ({e})")
+            elif (parts & FORBIDDEN_PARTS or p.suffix.lower() in FORBIDDEN_SUFFIXES
                     or p.name.lower() in FORBIDDEN_NAMES
                     or (p.name.startswith("rc_") and p.suffix == ".c") or (p.suffix.lower() == ".exe" and name != "HWDER Setup.exe")):
                 bad.append(name)
@@ -111,7 +118,8 @@ def check_zip(target):
             raise ValueError("Disallowed setup zip members: " + ", ".join(bad[:20]))
         manifest = json.loads(z.read("setup-manifest.json"))
     return {"entries": len(names), "baseline": manifest["baseline"],
-            "exe_sha256": manifest["bootstrap"]["exe_sha256"], "source_commit": manifest["bootstrap"]["source_commit"]}
+            "exe_sha256": manifest["bootstrap"]["exe_sha256"], "source_commit": manifest["bootstrap"]["source_commit"],
+            "pipeline_catalog": catalog and {k: catalog[k] for k in ("bytes", "programs", "pipelines", "scope")}}
 
 
 def main():

@@ -19,6 +19,7 @@ import re
 import subprocess
 import zipfile
 
+import catalog_file
 import make_dist
 
 GNU_NOTICES={"runtime-notices/LLVM-LICENSE.TXT","runtime-notices/COPYING.MinGW-w64-runtime.txt"}
@@ -151,13 +152,13 @@ def assemble(source_kit, bootstrap, certificate, root, target, tracked=make_dist
         del files[name]
     # Project roots only; don't recursively sweep this checkout or its private builds/runs.
     for name in current:
-        p = PurePosixPath(name)
-        allowed = name in make_dist.TOP_FILES or name in make_dist.PUBLIC_SCRIPTS or (p.parts[0] in ("runtime","tools","docs") and p.suffix.lower() in make_dist.SOURCE_SUFFIXES)
-        if not allowed:
+        if not make_dist.project_member(name):
             continue
         if not make_dist.safe_member(name) or (root/name).is_symlink():
             raise ValueError("Private/nonregular project overlay: "+name)
         files[name] = (root/name).read_bytes()
+    if catalog_file.SHIPPED in files:
+        catalog_file.check(files[catalog_file.SHIPPED])  # raises unless it is a clean metadata catalog
     # The kit has no .git, so tools/version.cmake reads the build's version stamp from here.
     files["version.txt"] = (git_text(root, "describe", "--tags", "--match", "v*", "--always") + "\n"
                             + git_text(root, "rev-parse", "--short=10", "HEAD") + "\n").encode()

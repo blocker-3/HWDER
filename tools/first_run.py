@@ -482,6 +482,7 @@ def prepare(root, cache, nsp, keys, jobs, toolchain, run=run_command, read_modul
                 previous.unlink(missing_ok=True)
     else:
         atomic_json(cache / "last-success.json", marker)
+    publish_catalog(root, play)
     if prune:
         keep = {"exefs": exefs.parent.name, "generated": generated.parent.name, "builds": bdir.name,
                 "update": update_dir.parent.name if update_dir else None}
@@ -489,6 +490,29 @@ def prepare(root, cache, nsp, keys, jobs, toolchain, run=run_command, read_modul
         if freed:
             log(f"removed older builds from the cache ({freed / 1e9:.1f} GB)")
     log(f"ready: {target}")
+    return target
+
+
+def publish_catalog(root, play):
+    """Puts the shipped metadata pipeline catalog next to the game, where hwder reads it at startup, so known
+    pipelines compile behind the preparation screen instead of during the first fights. A kit without one leaves
+    the play folder as it is. Only a file that parses as a clean metadata catalog is published."""
+    import catalog_file
+    source = Path(root) / catalog_file.SHIPPED
+    if not source.is_file():
+        return None
+    data = source.read_bytes()
+    info = catalog_file.check(data)
+    target = Path(play) / "pipeline_catalog.bin"
+    if target.is_file() and target.read_bytes() == data:
+        return target
+    tmp = Path(play) / ("pipeline_catalog-" + uuid.uuid4().hex + ".tmp")
+    try:
+        tmp.write_bytes(data)
+        os.replace(tmp, target)
+    finally:
+        tmp.unlink(missing_ok=True)
+    log(f"pipeline catalog: {info['programs']} programs / {info['pipelines']} pipelines ({info['scope']})")
     return target
 
 

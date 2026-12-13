@@ -15,6 +15,8 @@ import sys
 import uuid
 import zipfile
 
+import catalog_file
+
 ROOT = Path(__file__).resolve().parent.parent
 TOP_FILES = {"CMakeLists.txt", "LICENSE", "README.md", "play-local.sh", "third_party/README.md"}
 SUBMODULES = ("SDL", "imgui", "spirv-headers", "vulkan-headers")
@@ -40,7 +42,15 @@ def safe_member(name):
     return (bool(path.parts) and not path.is_absolute() and ".." not in path.parts
             and not any(":" in p or "\\" in p for p in path.parts)
             and not any(p.lower() in PRIVATE_PARTS for p in path.parts)
-            and path.suffix.lower() not in PRIVATE_SUFFIXES)
+            # The one .bin that ships: the metadata pipeline catalog, checked field by field when packaged.
+            and (path.suffix.lower() not in PRIVATE_SUFFIXES or catalog_file.shipped_member(name)))
+
+
+def project_member(name):
+    """Tracked project files that ship in a source/setup kit (third_party is listed separately)."""
+    p = PurePosixPath(name)
+    return (name in TOP_FILES or name in PUBLIC_SCRIPTS or name == catalog_file.SHIPPED
+            or (p.parts[0] in ("runtime", "tools", "docs") and p.suffix.lower() in SOURCE_SUFFIXES))
 
 
 def release_files(root, list_tracked=tracked):
@@ -48,13 +58,12 @@ def release_files(root, list_tracked=tracked):
     root = Path(root)
     files = {}
     for name in list_tracked(root):
-        p = PurePosixPath(name)
-        allowed = name in TOP_FILES or name in PUBLIC_SCRIPTS or (p.parts[0] in ("runtime", "tools", "docs")
-                                       and p.suffix.lower() in SOURCE_SUFFIXES)
-        if not allowed:
+        if not project_member(name):
             continue
         if not safe_member(name):
             raise ValueError(f"Private/disallowed file in project release input: {name}")
+        if name == catalog_file.SHIPPED:
+            catalog_file.check((root / name).read_bytes())  # raises unless it is a clean metadata catalog
         files[name] = root / name
     for name in TOP_FILES:
         if name not in files:

@@ -119,6 +119,10 @@ int main() {
     invalid=cat;invalid.programs[0].stages[0].source.size=catalog::kMaxSourceBytes+8;CHECK(catalog::encode(invalid,again)==catalog::Status::Invalid);
     invalid=cat;invalid.programs[0].stages[0].source.offset=~0ull;CHECK(catalog::encode(invalid,again)==catalog::Status::Invalid);
     invalid=cat;invalid.title=1;CHECK(catalog::encode(invalid,again)==catalog::Status::Invalid);
+    invalid=cat;invalid.title=catalog::kTitleId|0x800;CHECK(catalog::encode(invalid,again)==catalog::Status::Invalid);
+    CHECK(catalog::supported_title(catalog::kTitleId) && catalog::supported_title(catalog::kTitleIdJp));
+    {auto jp=cat;jp.title=catalog::kTitleIdJp;std::vector<u8> jb;CHECK(catalog::encode(jp,jb)==catalog::Status::Ok);
+     catalog::Catalog jr;CHECK(catalog::decode(jb,cat.build,cat.game_version,jr)==catalog::Status::Ok && jr.title==catalog::kTitleIdJp);}
     invalid=cat;invalid.programs.resize(warmup::kMaxPrograms+1);CHECK(catalog::encode(invalid,again)==catalog::Status::Invalid);
     invalid=cat;invalid.pipelines.resize(warmup::kMaxPipelines+1);CHECK(catalog::encode(invalid,again)==catalog::Status::Invalid);
     auto read=[](const catalog::Locator& l,std::vector<u8>& out){out=source(l.offset==128?1:5);return true;};

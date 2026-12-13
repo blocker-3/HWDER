@@ -23,9 +23,13 @@ static bool catalog_enabled() {
     return !value || strcmp(value,"0") != 0;
 }
 static u64 catalog_build() {
-    constexpr char epoch[] = "HWDER metadata pipeline catalog ABI 1";
-    u64 tag = hash_bytes(epoch,sizeof(epoch));
-    return hash_bytes(HWDER_COMMIT,sizeof(HWDER_COMMIT),tag);
+    // Not keyed by the build commit: the catalog that ships in the source kit is recorded by an earlier
+    // commit, so a commit key rejected it in every release. Each program is translated again from the
+    // selected game and kept only when its fingerprint equals the recorded one, and every pipeline still
+    // passes the live program/state check before use, so a translator change only leaves programs
+    // unresolved. Bump the epoch together with the warmup ABI, or when what a catalog field means changes.
+    constexpr char epoch[] = "HWDER metadata pipeline catalog ABI 2 / graphics warmup ABI 2";
+    return hash_bytes(epoch, sizeof(epoch));
 }
 static u32 catalog_game_version() { return hwfs::nsp::active() && hwfs::nsp::info().has_version ? hwfs::nsp::info().version : 0; }
 static bool catalog_debug_translation() { return debug::flag(debug::ShaderNoKil) || debug::flag(debug::ShaderFallback); }
@@ -1044,11 +1048,12 @@ void prepare_pipeline_catalog() {
     if (catalog_deferred) {
         catalog::Catalog cat;
         auto status = catalog::load(kCatalogFile, catalog_build(), catalog_game_version(), cat);
-        if (status == catalog::Status::Ok && hwfs::nsp::active() && hwfs::nsp::info().title_id != catalog::kTitleId)
+        if (status == catalog::Status::Ok && hwfs::nsp::active() && !catalog::supported_title(hwfs::nsp::info().title_id))
             status = catalog::Status::Incompatible;
         if (status == catalog::Status::Ok && !catalog_debug_translation()) {
-            hw_log("catalog: imported metadata scope=%s, %zu programs / %zu recipes; resolving fresh selected-game bytes",
-                   cat.scope.c_str(), cat.programs.size(), cat.pipelines.size());
+            hw_log("catalog: imported metadata scope=%s, %zu programs / %zu recipes; resolving fresh bytes of title %016llX",
+                   cat.scope.c_str(), cat.programs.size(), cat.pipelines.size(),
+                   (unsigned long long)(hwfs::nsp::active() ? hwfs::nsp::info().title_id : catalog::kTitleId));
             auto cache = catalog::prepare(
                 cat, [](const catalog::Locator& l, std::vector<u8>& bytes) { return catalog_sources.read(l, bytes); },
                 [](const catalog::Progress& p) {

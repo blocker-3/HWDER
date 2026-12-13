@@ -25,6 +25,7 @@ import tarfile
 LINUX = Path(__file__).resolve().parent
 ROOT = LINUX.parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
+import catalog_file  # noqa: E402
 import make_dist  # noqa: E402
 
 PLATFORM = "linux-x86_64"
@@ -120,6 +121,8 @@ def check_members(names):
     for name in names:
         p = PurePosixPath(name)
         parts = {x.lower() for x in p.parts[1:]}  # the top folder is the release name
+        if "/".join(p.parts[1:]) == catalog_file.SHIPPED:
+            continue  # make_dist.release_files already parsed it as a clean metadata catalog
         if (parts & FORBIDDEN_PARTS or p.suffix.lower() in FORBIDDEN_SUFFIXES or p.name.lower() in FORBIDDEN_NAMES
                 or (p.name.startswith("rc_") and p.suffix == ".c")):
             bad.append(name)
