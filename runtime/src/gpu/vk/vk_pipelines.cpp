@@ -606,10 +606,29 @@ void VkRenderer::record_catalog_pipeline(GfxProgram* prog, const PipelineKey& ke
         if (p.program == index && warmup::key_words(p.key) == words) return;
     catalog_records_.build = catalog_build();
     catalog_records_.game_version = catalog_game_version();
+    // Scopes of the runs that built the file, "+"-joined (at most 128 characters; later ones are dropped).
     const char* scope = debug::str(debug::PipelineCatalogRecord);
-    catalog_records_.scope = scope ? scope : "unspecified";
+    std::string run = scope ? scope : "unspecified";
+    std::replace(run.begin(), run.end(), '+', '-');  // '+' joins runs; inside one name it repeated it on every save
+    std::string& all = catalog_records_.scope;
+    bool listed = false;
+    for (size_t at = 0; at <= all.size();) {
+        size_t end = all.find('+', at);
+        if (end == std::string::npos) end = all.size();
+        listed = listed || all.compare(at, end - at, run) == 0;
+        at = end + 1;
+    }
+    if (all.empty()) all = run;
+    else if (!listed && all.size() + 1 + run.size() <= 128) all += "+" + run;
     catalog_records_.pipelines.push_back({index, key});
     catalog_dirty_ = true;
+}
+
+void VkRenderer::continue_catalog(catalog::Catalog&& previous) {
+    hw_log("catalog: recording continues the existing file: %zu programs / %zu recipes, scope=%s",
+           previous.programs.size(), previous.pipelines.size(), previous.scope.c_str());
+    catalog_records_ = std::move(previous);
+    catalog_dirty_ = false;
 }
 
 void VkRenderer::save_catalog_records() {
@@ -1044,12 +1063,23 @@ void prepare_pipeline_catalog() {
     catalog_recording = record && *record && strlen(record) <= 128 && !catalog_debug_translation();
     if (!catalog_recording && !catalog_deferred) return;
     prelaunch::preparation_frame("Finding graphics programs in your local game...");
-    catalog_sources.index();
+    catalog::Catalog cat;
+    auto status = catalog::load(kCatalogFile, catalog_build(), catalog_game_version(), cat);
+    if (status == catalog::Status::Ok && hwfs::nsp::active() && !catalog::supported_title(hwfs::nsp::info().title_id))
+        status = catalog::Status::Incompatible;
+    if (catalog_recording) {
+        catalog_sources.index();  // every supported resource: the run may reach any of them
+        if (status == catalog::Status::Ok) static_cast<VkRenderer*>(renderer())->continue_catalog(catalog::Catalog(cat));
+        else hw_log("catalog: recording starts a new file (existing one: %s)", warmup::name(status));
+    } else if (status == catalog::Status::Ok) {
+        // Only the archives the catalog names: indexing every stage's terrain archive costs startup time.
+        std::set<std::string> needed;
+        for (const auto& p : cat.programs)
+            for (const auto& s : p.stages)
+                if (s.present) needed.insert(s.source.resource);
+        catalog_sources.index(&needed);
+    }
     if (catalog_deferred) {
-        catalog::Catalog cat;
-        auto status = catalog::load(kCatalogFile, catalog_build(), catalog_game_version(), cat);
-        if (status == catalog::Status::Ok && hwfs::nsp::active() && !catalog::supported_title(hwfs::nsp::info().title_id))
-            status = catalog::Status::Incompatible;
         if (status == catalog::Status::Ok && !catalog_debug_translation()) {
             hw_log("catalog: imported metadata scope=%s, %zu programs / %zu recipes; resolving fresh bytes of title %016llX",
                    cat.scope.c_str(), cat.programs.size(), cat.pipelines.size(),

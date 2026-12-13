@@ -430,6 +430,9 @@ public:
 
     void start_prewarm(warmup::Cache&& cache, u64 load_ms);
     void wait_catalog();
+    // Recording continues an existing compatible catalog (same catalog ABI and game version), so runs through
+    // different stages add up to one file.
+    void continue_catalog(catalog::Catalog&& previous);
 
     // -------------------------------------------------------------- Renderer interface
     void bind_const_buffer(u32 stage, u32 slot, u64 va, u32 size, bool valid) override {

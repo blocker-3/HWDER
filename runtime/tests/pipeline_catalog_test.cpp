@@ -6,6 +6,7 @@
 #include <cstring>
 #include <filesystem>
 #include <iterator>
+#include <set>
 #include <stdexcept>
 #ifdef _WIN32
 #include <windows.h>
@@ -189,6 +190,19 @@ int main() {
     std::vector<u8> reread;CHECK(sources.read(locator,reread));CHECK(reread==good);
     auto escape=locator;escape.resource="../outside";CHECK(!sources.read(escape,reread));
     auto oversized=locator;oversized.offset=~0ull;CHECK(!sources.read(oversized,reread));
+    // Stage terrain archives are a family: every <stage>-Terrain.bin.gz is indexed, other names in that folder are not.
+    // The shared archive is listed first, so a program found in both is located in the shared one.
+    auto terrain=directory/"data/stage/terrain/S001-Terrain.bin.gz", other=directory/"data/stage/terrain/S001-Terrain.txt";
+    std::filesystem::create_directories(terrain.parent_path());
+    for(const auto& p:{terrain,other}){f=create_resource(p);CHECK(f!=nullptr);CHECK(fwrite(container.data(),1,container.size(),f)==container.size());fclose(f);}
+    catalog::GameSources family;CHECK(family.index());CHECK(family.count()==2);CHECK(family.verify());
+    CHECK(family.locate(good.data(),good.size(),1,locator) && locator.resource=="data/stage/common/StageShader.bin.gz");
+    std::set<std::string> only{"data/stage/terrain/S001-Terrain.bin.gz"};
+    catalog::GameSources selected;CHECK(selected.index(&only));CHECK(selected.count()==1);
+    CHECK(selected.locate(good.data(),good.size(),1,locator) && locator.resource=="data/stage/terrain/S001-Terrain.bin.gz");
+    CHECK(selected.read(locator,reread) && reread==good);
+    std::filesystem::remove(terrain);std::filesystem::remove(other);std::filesystem::remove(terrain.parent_path());
+    CHECK(sources.locate(good.data(),good.size(),1,locator));
     f=create_resource(resource);CHECK(f!=nullptr);fputc(0,f);fclose(f);CHECK(!sources.read(locator,reread));
     std::filesystem::remove(resource);
 #ifndef _WIN32
