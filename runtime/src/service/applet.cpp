@@ -5,6 +5,7 @@
 #include "common.h"
 #include "fs/nsp.h"
 #include "hid/host_input.h"
+#include "host/language.h"
 
 namespace ipc {
 
@@ -317,8 +318,10 @@ public:
         });
         reg(20, [](Request&, Response& rs) { rs.push<u64>(0); });  // EnsureSaveData
         reg(21, [](Request&, Response& rs) {                      // GetDesiredLanguage
-            // The best language the game supports for the console's English: the Japanese release has only "ja".
-            const char* code = hwfs::nsp::is_japanese() ? "ja" : "en-US";
+            // The console's language: English, or for the Japanese release, which has no English, the user's own if
+            // it is one of its four. Only the starting point: a language kept in the save (title screen, L) wins.
+            const char* code = hwfs::nsp::is_japanese() ? host::asia_release_language(host::preferred_languages()) : "en-US";
+            hw_log("am: GetDesiredLanguage -> %s", code);
             u64 lang = 0;
             memcpy(&lang, code, strlen(code));
             rs.push(lang);

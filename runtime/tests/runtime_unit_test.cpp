@@ -1,5 +1,6 @@
 // Unit tests for the runtime's pure functions: the renderer's format and pipeline-key mappers, the guest
-// texture layout arithmetic, HIPC request parsing / reply framing and the kernel handle table.
+// texture layout arithmetic, HIPC request parsing / reply framing, the kernel handle table and the choice of
+// the Japanese release's language.
 //
 // These are REGRESSION PINS: where the Maxwell or Vulkan enum gives the answer the expectation comes from
 // the enum; everywhere else the expected value was read off the current implementation (commit 9a1b790 of
@@ -14,6 +15,7 @@
 
 #include "gpu/vk/texture_layout.h"
 #include "gpu/vk/vk_renderer.h"
+#include "host/language.h"
 #include "kernel/kernel.h"
 #include "service/hipc.h"
 
@@ -544,12 +546,35 @@ static void test_handle_table() {
     CHECK_EQ(a.use_count(), 2);     // held by the table once (the closed entry released its reference)
 }
 
+// ------------------------------------------------------------------ the Japanese release's language (host/language.h)
+static void test_asia_release_language() {
+    auto pick = [](std::vector<std::string> preferred) { return std::string(host::asia_release_language(preferred)); };
+    CHECK(pick({"ja_JP"}) == "ja");
+    CHECK(pick({"ko_KR"}) == "ko");
+    CHECK(pick({"ko"}) == "ko");
+    CHECK(pick({"zh_CN"}) == "zh-Hans");
+    CHECK(pick({"zh_SG"}) == "zh-Hans");
+    CHECK(pick({"zh"}) == "zh-Hans");
+    CHECK(pick({"zh_Hans"}) == "zh-Hans");
+    CHECK(pick({"zh_TW"}) == "zh-Hant");
+    CHECK(pick({"zh_HK"}) == "zh-Hant");
+    CHECK(pick({"zh_MO"}) == "zh-Hant");
+    CHECK(pick({"zh-Hant-TW"}) == "zh-Hant");
+    CHECK(pick({"en_US", "ko_KR", "ja_JP"}) == "ko");  // the first one the game has, not the first listed
+    CHECK(pick({"ja_JP", "ko_KR"}) == "ja");
+    CHECK(pick({"en_US", "fr_FR"}) == "ja");  // none of the four: Japanese, as before
+    CHECK(pick({"kok_IN"}) == "ja");          // Konkani, not Korean
+    CHECK(pick({}) == "ja");
+    CHECK(pick({""}) == "ja");
+}
+
 int main() {
     test_formats();
     test_pipeline_key_mappers();
     test_texture_layout();
     test_hipc();
     test_handle_table();
+    test_asia_release_language();
     if (g_failures) {
         fprintf(stderr, "runtime_unit_test: %d of %d checks FAILED\n", g_failures, g_checks);
         return 1;
