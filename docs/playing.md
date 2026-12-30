@@ -71,6 +71,11 @@ its `zmha.bin` on the startup screen or in the menu's Gameplay tab (Choose save 
 layout is used where it is; any other (an emulator export, a backup) is imported into the current save folder
 after asking, with the save it replaces backed up first. Nothing is moved or deleted.
 
+**Language**: L on the title screen opens the game's own language menu; the choice is kept in the save. A new
+save starts in English. The Japanese release (title `01002AB007FD2000`) has Japanese, Korean, Traditional and
+Simplified Chinese instead; a new save starts in the first of these among your system's languages, else in
+Japanese.
+
 **Mods** (translations, texture or data mods): put each mod in its own folder inside `mods\` beside
 `hwder.exe` (on Linux `~/.local/share/HWDER/mods`). Mods made for the Switch work as they are: the
 folder may hold the game's file tree itself, a `romfs` folder or the `atmosphere/contents/0100AE00096EA000/romfs`
